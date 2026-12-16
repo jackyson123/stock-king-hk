@@ -1102,7 +1102,7 @@ function refreshQuotes(manual){
     var n=0;
     diff.forEach(function(d){
       if(typeof d.f2!=="number"||d.f2<=0)return;
-      var dec=(typeof d.f59==="number"&&d.f59>=0&&d.f59<=4)?Math.pow(10,d.f59):1000;
+      var dec=(typeof d.f59==="number"&&d.f59>0&&d.f59<=4)?Math.pow(10,d.f59):1000;
       var price=d.f2/dec,chg=(typeof d.f3==="number")?d.f3/100:null,prev=(typeof d.f18==="number"&&d.f18>0)?d.f18/dec:null;
       var s=byCode(d.f12);
       if(s&&d.f13===116){s.price=price;if(chg!==null)s.chg=chg;if(prev)s.prev=prev;n++;return;}
