@@ -1082,19 +1082,28 @@ function refreshQuotes(manual){
     .concat(["116.02800","116.03033"])
     .concat(US.map(function(s){return USMKT[s.code]+"."+s.code;}))
     .concat(ETF.filter(function(s){return USMKT[s.code];}).map(function(s){return USMKT[s.code]+"."+s.code;}));
-  var url="https://push2delay.eastmoney.com/api/qt/ulist.np/get?secids="+ids.join(",")+"&fields=f2,f3,f12,f13,f18";
-  var ctrl=("AbortController" in window)?new AbortController():null;
-  var timer=ctrl?setTimeout(function(){ctrl.abort();},9000):null;
-  fetch(url,ctrl?{signal:ctrl.signal}:{}).then(function(r){
-    if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
-  }).then(function(j){
-    if(timer)clearTimeout(timer);
-    var diff=j&&j.data&&j.data.diff;
-    if(!diff||!diff.length)throw new Error("no data");
+  /* 延遲源 push2delay 會回空（K線已證實），逐個後備源試：歷史源→主源→延遲源 */
+  var hosts=["push2his.eastmoney.com","push2.eastmoney.com","push2delay.eastmoney.com"];
+  function tryHost(i){
+    if(i>=hosts.length)return Promise.reject(new Error("all hosts failed"));
+    var url="https://"+hosts[i]+"/api/qt/ulist.np/get?secids="+ids.join(",")+"&fields=f2,f3,f12,f13,f18,f59";
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},9000):null;
+    return fetch(url,ctrl?{signal:ctrl.signal}:{}).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
+    }).then(function(j){
+      if(timer)clearTimeout(timer);
+      var diff=j&&j.data&&j.data.diff;
+      if(!diff||!diff.length)throw new Error("no data");
+      return diff;
+    }).catch(function(e){if(timer)clearTimeout(timer);return tryHost(i+1);});
+  }
+  tryHost(0).then(function(diff){
     var n=0;
     diff.forEach(function(d){
       if(typeof d.f2!=="number"||d.f2<=0)return;
-      var price=d.f2/1000,chg=(typeof d.f3==="number")?d.f3/100:null,prev=(typeof d.f18==="number"&&d.f18>0)?d.f18/1000:null;
+      var dec=(typeof d.f59==="number"&&d.f59>=0&&d.f59<=4)?Math.pow(10,d.f59):1000;
+      var price=d.f2/dec,chg=(typeof d.f3==="number")?d.f3/100:null,prev=(typeof d.f18==="number"&&d.f18>0)?d.f18/dec:null;
       var s=byCode(d.f12);
       if(s&&d.f13===116){s.price=price;if(chg!==null)s.chg=chg;if(prev)s.prev=prev;n++;return;}
       US.concat(ETF).forEach(function(x){if(x.code===d.f12){x.price=price;if(chg!==null)x.chg=chg;n++;}});
@@ -1106,7 +1115,6 @@ function refreshQuotes(manual){
     st.innerHTML="🟢 <b>延遲股價已更新</b>（約15分鐘延遲 · 東方財富延遲行情）· 最後成功更新：<b class='num'>"+hkTime()+"</b>（香港時間）· 每分鐘自動更新，唔好用嚟落盤";
     if(manual)toast("🔄 延遲股價已更新（約15分鐘延遲）");
   }).catch(function(e){
-    if(timer)clearTimeout(timer);
     st.innerHTML="⚠️ <b>延遲股價更新失敗</b>，而家顯示緊之前嘅快照（2026-12-16 中午）· 最後嘗試：<b class='num'>"+hkTime()+"</b>（香港時間）· 會自動再試";
     if(manual)toast("更新失敗，保留快照");
   }).then(function(){liveBusy=false;});
