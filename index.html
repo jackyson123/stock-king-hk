@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>股票神器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14202b;--mut:#5c6b78;--line:#d9e0e7;--up:#d92d20;--down:#07864a;--acc:#0b5cad;--gold:#b7791f;--chip:#e6edf3;--bar:#14202b}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1218;--card:#151f28;--ink:#e8eff5;--mut:#93a5b4;--line:#26343f;--up:#ff6b5e;--down:#2fce8b;--acc:#5db2f5;--gold:#e3b341;--chip:#1d2a35;--bar:#0a0f14}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.num{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+button,input,select{min-height:40px;font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font-weight:700}
+button:active{transform:scale(.98)}
+.wrap{max-width:1080px;margin:0 auto;padding:14px 14px 90px}
+.snap{background:var(--bar);color:#e8eff5;border-radius:16px;padding:16px 18px}
+.snap .t{font-size:13px;color:#9fb4c4}
+.hsi{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:baseline;margin-top:4px}
+.hsi .big{font-size:42px;font-weight:900;line-height:1}
+.idx{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.idx span{background:#1d2a35;border-radius:999px;padding:5px 12px;font-size:13px}
+.warn{margin-top:12px;font-size:12.5px;color:#f2c94c;line-height:1.6}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--mut)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 4px;scrollbar-width:none}
+.tabs button{white-space:nowrap;border-radius:999px;padding:8px 18px}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tools input[type=search]{flex:1 1 180px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px}
+.tools select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px}
+h2{font-size:19px;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.stock{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;text-align:left;width:100%}
+.stock .r1{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.stock .nm{font-weight:900;font-size:17px}
+.stock .cd{color:var(--mut);font-size:12.5px}
+.stock .pr{font-size:26px;font-weight:700;margin-top:2px}
+.stock .meta{display:flex;justify-content:space-between;color:var(--mut);font-size:12.5px;margin-top:6px}
+.star{background:none;border:none;font-size:22px;padding:2px 6px;min-height:36px;color:var(--gold)}
+.score{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:900;color:#fff}
+.hot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.hot .h{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.hot .h b{display:block;margin-bottom:6px}
+.hot a,.news a{color:var(--acc);text-decoration:none;font-weight:700}
+.news{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 16px}
+.news p{border-bottom:1px solid var(--line);padding:11px 0;margin:0;line-height:1.65}
+.news p:last-child{border:none}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--mut);line-height:1.8}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}
+th:first-child,td:first-child{text-align:left}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:none}
+.overlay.open{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:4%;background:var(--bg);border-radius:20px 20px 0 0;overflow-y:auto;padding:18px 16px calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(min-width:760px){.sheet{left:50%;right:auto;width:720px;transform:translateX(-50%)}}
+.sheet .close{float:right;border-radius:999px;width:42px;height:42px;padding:0;font-size:18px}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:9px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat small{color:var(--mut);display:block;font-size:12px}
+.stat b{font-size:18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 17px;margin:12px 0;line-height:1.75}
+.panel h3{margin:0 0 8px;font-size:16px}
+.bar-row{display:grid;grid-template-columns:86px 1fr 44px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+.track{height:10px;background:var(--chip);border-radius:99px;overflow:hidden}
+.fill{height:100%;border-radius:99px;background:var(--acc)}
+.range52{position:relative;height:10px;background:linear-gradient(90deg,var(--down),var(--gold),var(--up));border-radius:99px;margin:10px 0 4px}
+.range52 i{position:absolute;top:-4px;width:18px;height:18px;background:var(--card);border:3px solid var(--ink);border-radius:50%;transform:translateX(-50%)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.acts button{flex:1 1 130px}
+input[type=number]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;width:130px}
+.rowline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;z-index:99;transition:transform .25s;max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%)}
+small.note{color:var(--mut);line-height:1.7;display:block;margin-top:8px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pick button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.tile{border-radius:12px;padding:12px;color:#fff;min-height:78px}
+.tile b{display:block;font-size:15px}.tile .num{font-size:19px;font-weight:700}.tile small{opacity:.88}
+.cal td:first-child{white-space:nowrap;font-weight:700}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.opt-grid label{font-size:13px;color:var(--mut);display:block}
+.opt-grid input,.opt-grid select{width:100%;margin-top:4px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px}
+.steps{line-height:1.9;padding-left:22px}
+.tag{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px}
+@media(max-width:560px){.hsi .big{font-size:34px}th,td{padding:8px 7px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="snap">
+    <div class="t">恒生指數 · 2026年12月16日半日市況（非即時）</div>
+    <div class="hsi"><span class="big num">21,943</span><span class="num" style="color:#2fce8b;font-size:19px;font-weight:700">▼ 182 點（-0.82%）</span><span style="color:#9fb4c4">今早低見 21,714 · 主板成交逾 901 億 · 北水淨買入 39 億</span></div>
+    <div class="idx"><span>國企指數 <b class="num">7,473</b> ▼62</span><span>恒生科技 <b class="num">3,558</b> ▼37</span><span>昨收 <b class="num">22,126</b></span><span id="breadth"></span></div>
+    <div class="warn">⚠️ 最後更新：2026-12-16 約下午 1:00（香港時間）。港股係今日半日快照，美股／美股ETF係 12月15日收市，來源 Finnhub、經濟通 etnet、明報、HK01。個股同 ETF 會自動更新約15分鐘延遲股價（見下面狀態列），指數同新聞係快照；唔好用嚟落盤；預測只係技術指標評分，唔係投資建議。港股慣例：<b style="color:#ff8a7a">紅升</b>、<b style="color:#2fce8b">綠跌</b>。</div>
+  </section>
+
+  
+  <div class="panel" id="liveBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+    <span id="liveStatus">🔄 延遲股價（約15分鐘延遲 · 東方財富延遲行情）：準備更新…</span>
+    <button id="liveBtn">立即更新</button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="market" class="on">📈 市場</button>
+    <button data-tab="fav">⭐ 收藏</button>
+    <button data-tab="compare">⚖️ 對比</button>
+    <button data-tab="sim">💼 模擬倉</button>
+    <button data-tab="alerts">🔔 價格提示</button>
+    <button data-tab="us">🌎 美股·ETF</button>
+    <button data-tab="cal">🗓️ 財報股息日曆</button>
+    <button data-tab="more">🧭 熱力圖·北水·期權</button>
+  </nav>
+
+  <section id="tab-market">
+    <div class="tools">
+      <input type="search" id="q" placeholder="查股價：輸入編號或名稱，例 0700 / 騰訊 / 匯豐" aria-label="搜尋股票">
+      <select id="sector" aria-label="行業"><option value="">全部行業</option></select>
+      <select id="sort" aria-label="排序">
+        <option value="turn">成交活躍</option><option value="chgD">升幅最大</option><option value="chgA">跌幅最大</option>
+        <option value="score">神器評分</option><option value="pe">PE 最低</option><option value="div">股息最高</option><option value="price">股價最高</option>
+      </select>
+    </div>
+    <h2>🔥 熱門股（20 隻）</h2>
+    <div class="hot" id="hot"></div>
+    <h2 id="listTitle">全部股票</h2>
+    <div class="grid" id="list"></div>
+    <h2>📰 今日市況新聞</h2>
+    <div class="news">
+      <p>恒指半日跌 182 點報 21,943 失兩萬二，汽車、港銀跌幅居前；阿里跌 2.4%、騰訊跌 1%、美團跌 2.6%。<br><a href="https://www.etnet.com.hk/www/tc/stocks/realtime/quote_news_detail.php?section=related&code=00700&newsid=ETN361216190" target="_blank" rel="noopener">經濟通：亞股盤中逆轉，恒指半日仍跌182點 →</a></p>
+      <p>騰訊公布季績後大行目標價及觀點綜合（AASTOCKS）。<br><a href="https://www.aastocks.com/tc/stocks/news/aafn-news/NOW.1510479" target="_blank" rel="noopener">AASTOCKS：一文綜合大行於騰訊公布季績後目標價 →</a></p>
+      <p>想睇即時報價同個股新聞，去經濟通／AASTOCKS 查最新資料，呢頁只係中午快照。</p>
+    </div>
+  </section>
+
+  <section id="tab-fav" hidden><h2>⭐ 我嘅收藏</h2><div id="favList"></div></section>
+
+  <section id="tab-compare" hidden>
+    <h2>⚖️ 股票對比（揀 2–3 隻）</h2>
+    <div class="pick" id="pick"></div>
+    <div id="cmpOut"></div>
+  </section>
+
+  <section id="tab-sim" hidden>
+    <h2>💼 模擬倉</h2>
+    <div id="simOut"></div>
+    <small class="note">用快照價買賣，唔使真錢。因為股價係固定快照，持倉盈虧唔會自己郁；重開頁面資料會保留（localStorage）。</small>
+  </section>
+
+  <section id="tab-alerts" hidden>
+    <h2>🔔 價格提示</h2>
+    <div id="alertOut"></div>
+    <small class="note">提示會同快照價對照，話你知而家係咪已觸發。去股票詳情頁可以加新提示；資料永久保存喺呢部機。</small>
+  </section>
+
+  <section id="tab-us" hidden>
+    <h2>🌎 美股（2026年12月15日收市）</h2>
+    <div class="panel"><h3>三大指數</h3>
+      <div class="statgrid">
+        <div class="stat"><small>道瓊斯指數</small><b class="num">47,713.51</b><div class="down num">▼786.04（-1.62%）</div></div>
+        <div class="stat"><small>標普500</small><b class="num">6,893.46</b><div class="down num">▼91.12（-1.30%）</div></div>
+        <div class="stat"><small>納斯達克</small><b class="num">23,106.43</b><div class="down num">▼202.32（-0.87%）</div></div>
+        <div class="stat"><small>費城半導體</small><b class="num">8,840.19</b><div class="down num">▼45.90（-0.52%）</div></div>
+      </div>
+      <p style="margin:6px 0">美國核心 PPI 升勢未退，市場憂慮聯儲局再加息，道指連跌五日、今年升幅全數蒸發；英偉達跌 3.6% 創今年新低，甲骨文業績後急升近一成，Tesla 係「七雄」唯一上升。</p>
+      <small class="note">來源：<a href="https://www.hk01.com/%E8%B2%A1%E7%B6%93%E5%BF%AB%E8%A8%8A/60422265/%E7%BE%8E%E8%82%A1-%E9%81%93%E6%8C%87%E6%94%B6%E5%B8%82%E8%B7%8C786%E9%BB%9E-nvidia%E5%89%B5%E4%BB%8A%E5%B9%B4%E6%96%B0%E4%BD%8D-%E7%94%B2%E9%AA%A8%E6%96%87%E9%A3%86%E8%BF%91%E4%B8%80%E6%88%90" target="_blank" rel="noopener">HK01 美股收市報道</a> · <a href="https://finance.mingpao.com/fin/instantf/20261216/1797380882074/道指瀉786點-英偉達跌3-6-成道指跌幅最大成份股" target="_blank" rel="noopener">明報財經</a></small>
+    </div>
+    <div class="grid" id="usList"></div>
+    <h2>🧺 ETF 專區（一隻買一籃子）</h2>
+    <div class="grid" id="etfList"></div>
+    <div class="panel"><h3>ETF 點揀？</h3>
+      <p style="margin:4px 0"><span class="tag">2800 盈富</span>追蹤恒指，買一隻等於買成個港股大市，適合唔想揀股嘅人。</p>
+      <p style="margin:4px 0"><span class="tag">3033 南方恒生科技</span>追蹤恒生科技指數，科網股集中，波動大過盈富。</p>
+      <p style="margin:4px 0"><span class="tag">SPY / QQQ / DIA</span>分別追蹤標普500、納指100、道指；QQQ 科技比重最高、波動最大。</p>
+      <small class="note">ETF 都有管理費同追蹤誤差，槓桿／反向 ETF 風險更高，唔適合長揸。以上唔係投資建議。</small>
+    </div>
+  </section>
+
+  <section id="tab-cal" hidden>
+    <h2>🗓️ 財報日曆（美股，本週）</h2>
+    <div style="overflow-x:auto"><table class="cal">
+      <tr><th>日期（美東）</th><th>公司</th><th>重點</th></tr>
+      <tr><td>12月16日（三）</td><td style="text-align:left">Jabil（JBL）盤前、Lennar（LEN）盤後</td><td style="text-align:left">美國零售銷售、PMI 同日公布</td></tr>
+      <tr><td>12月17日（四）</td><td style="text-align:left"><b>Micron 美光（MU）</b>、<b>Nike（NKE）</b>盤後；Accenture（ACN）盤前</td><td style="text-align:left">美光係 AI 記憶體需求風向標；英倫銀行、歐洲央行議息</td></tr>
+      <tr><td>12月18日（五）</td><td style="text-align:left">Carnival（CCL）、Darden（DRI）盤前</td><td style="text-align:left">美股四巫日（期權結算），波動可能較大；日本央行議息</td></tr>
+    </table></div>
+    <small class="note">註：FedEx 已改財政年度，今個12月唔出業績，下次約2027年2月初。日期以公司公布為準。來源：<a href="https://stockswipenews.com/articles/earnings-calendar-week-of-december-14-2026/" target="_blank" rel="noopener">Stock Swipe 財報日曆</a> · <a href="https://cranesfinancialnews.com/2026/12/stock-market-week-ahead-december-14-18-2026/" target="_blank" rel="noopener">本週前瞻</a></small>
+    <h2>💰 股息日曆（港股）</h2>
+    <div style="overflow-x:auto"><table class="cal">
+      <tr><th>日期</th><th>公司</th><th>事項</th></tr>
+      <tr><td>12月16日</td><td style="text-align:left">周大福（01929）</td><td style="text-align:left">除淨，中期息每股 $0.35，1月8日派送</td></tr>
+      <tr><td>12月17日</td><td style="text-align:left">匯豐控股（00005）</td><td style="text-align:left">第三次中期息每股 US$0.10 派送日（11月5日已除淨）</td></tr>
+      <tr><td>12月17日</td><td style="text-align:left">波司登（03998）</td><td style="text-align:left">除淨，中期息每股 $0.066，1月12日派送</td></tr>
+      <tr><td>12月18日</td><td style="text-align:left">華電國際（01071）</td><td style="text-align:left">除淨，中期息每股人民幣 0.09 元，2月1日派送</td></tr>
+      <tr><td>1月5–6日</td><td style="text-align:left">建滔積層板（01888）／建滔集團（00148）</td><td style="text-align:left">中期息 $0.28／$0.73 派送日（12月11日已除淨）</td></tr>
+      <tr><td>1月26日</td><td style="text-align:left">交通銀行（03328）</td><td style="text-align:left">中期息每股人民幣 0.168 元派送日（12月3日已除淨）</td></tr>
+    </table></div>
+    <small class="note">除淨日當日或之後買入就冇息收；除淨後股價通常會扣返股息金額，唔係「免費錢」。來源：<a href="https://invest.hket.com/article/4235388/%E9%A6%99%E6%B8%AF%E8%82%A1%E7%A5%A8%E4%B8%8A%E5%B8%8E%E5%82%B3%E5%82%99%E5%BF%98%EF%BC%88%E4%BB%A5%E9%99%A4%E6%B7%A8%E6%97%A5%E6%8E%92%E5%BA%8F%EF%BC%89?mtc=80023" target="_blank" rel="noopener">HKET 上市過戶備忘</a></small>
+  </section>
+
+  <section id="tab-more" hidden>
+    <h2>🔥 板塊熱力圖（今日半日，20隻熱門股）</h2>
+    <div class="heat" id="heat"></div>
+    <small class="note">顏色深淺跟板塊平均升跌：<b style="color:var(--up)">紅=升</b>、<b style="color:var(--down)">綠=跌</b>（港股慣例）。由本頁20隻股票即時計出，唔代表全市場。</small>
+
+    <h2>🌊 北水動向（滬深港通南向資金）</h2>
+    <div class="panel">
+      <div class="statgrid">
+        <div class="stat"><small>今日半日</small><b class="num up">淨買入 39 億</b><div style="color:var(--mut);font-size:12px">恒指跌市下北水逆市買入</div></div>
+        <div class="stat"><small>12月11日全日</small><b class="num up">淨買入 88.19 億</b><div style="color:var(--mut);font-size:12px">滬股通 64.98 億＋深股通 23.20 億</div></div>
+        <div class="stat"><small>上週（12月7–11日）</small><b class="num up">淨買入 50.71 億</b><div style="color:var(--mut);font-size:12px">資金聚焦科技成長同核心互聯網</div></div>
+      </div>
+      <p style="margin:6px 0">點睇北水：淨買入多通常代表內地資金對港股有信心，尤其係買盈富基金（2800）呢類 ETF，往往係「買大市」訊號；但北水亦會短炒，唔好單靠一日數據跟風。</p>
+      <small class="note">來源：經濟通半日市況、<a href="https://news.futunn.com/hk/post/1007151765/southbound-capital-trends-southbound-net-purchases-reached-hk-8-819?level=0&global_content=%7B%22promote_content%22%3A%22nn%3A1007151765%22%7D" target="_blank" rel="noopener">富途北水動向</a></small>
+    </div>
+
+    <h2>🐻 沽空戰報</h2>
+    <div class="panel">
+      <p style="margin:4px 0"><b>12月15日半日：</b>沽空金額最多係盈富基金（02800），達 <b class="num">22.81 億</b>，較上日增 9%；藍籌沽空比率最高係恒地（00012）<b class="num">61.38%</b>，科指股最高係騰訊音樂（01698）<b class="num">61.75%</b>。</p>
+      <p style="margin:4px 0">點睇沽空：沽空比率高代表好多人押注下跌（或者做對沖），比率突然飆升要小心；但沽空多亦可能變成「挾淡倉」燃料，股價反彈時升得更急。</p>
+      <small class="note">來源：<a href="https://finance.mingpao.com/fin/instantf/20261215/1797308642954/%e5%8d%8a%e6%97%a5%e6%b2%bd%e7%a9%ba%e9%87%91%e9%a1%8d%e6%b8%9b16-%e7%9b%88%e5%af%8c%e5%9f%ba%e9%87%91%e5%a2%9e9" target="_blank" rel="noopener">明報財經 12月15日沽空報道</a></small>
+    </div>
+
+    <h2>🤖 AI 新聞摘要（今日重點）</h2>
+    <div class="news">
+      <p>🇭🇰 <b>港股：</b>恒指半日跌 182 點失兩萬二，汽車、港銀領跌，阿里跌 2.4%、美團跌 2.6%；主板成交逾 901 億，北水逆市淨買入 39 億，顯示內地資金趁跌吸納。</p>
+      <p>🇺🇸 <b>美股：</b>核心 PPI 偏熱觸發加息憂慮，道指瀉 786 點連跌五日；英偉達因暫停部分中國 AI 晶片出貨跌 3.6% 創今年新低，甲骨文雲業務強勁逆市飆近一成。</p>
+      <p>👀 <b>今晚／本週睇乜：</b>12月17日美光同 Nike 業績、英歐央行議息，12月18日四巫日期權結算，波動可能放大，追貨前諗清楚倉位。</p>
+    </div>
+    <small class="note">AI 根據上面來源整理，唔係投資建議；落決定前請睇原文。</small>
+
+    <h2>🎓 期權概念教室（互動試算）</h2>
+    <div class="panel">
+      <p style="margin:4px 0"><b>Call（認購期權）</b>＝俾權利金，買一個「到期前用行使價買入」嘅權利，睇升用。<b>Put（認沽期權）</b>＝買「用行使價賣出」嘅權利，睇跌或對沖用。買方最大損失係權利金，但時間值每日流失，方向啱、時間唔啱一樣輸。</p>
+      <div class="opt-grid">
+        <div><label>類型</label><select id="optType"><option value="call">Call 睇升</option><option value="put">Put 睇跌</option></select></div>
+        <div><label>行使價（$）</label><input type="number" id="optStrike" value="350" step="1" min="0"></div>
+        <div><label>權利金（每股 $）</label><input type="number" id="optPrem" value="10" step="0.5" min="0"></div>
+        <div><label>到期時股價（$）</label><input type="number" id="optSpot" value="380" step="1" min="0"></div>
+      </div>
+      <div id="optOut"></div>
+      <small class="note">例子預設用騰訊附近價位示範。港股期權每張合約股數跟正股每手股數；美股期權一張通常 100 股。呢度只計到期盈虧，唔計時間值同波幅變化，純教學，唔係投資建議。</small>
+    </div>
+
+    <h2>🐙 GitHub 自動更新計劃（未連接）</h2>
+    <div class="panel">
+      <p style="margin:4px 0"><b>而家狀態：頁面已接入免費延遲行情（約15分鐘延遲）自動更新個股／ETF 股價，但未連 GitHub</b>，新聞、日曆同歷史數據仍係快照。要用盡 GitHub 功能，可以咁做：</p>
+      <ol class="steps">
+        <li><b>開 repo</b>：將呢個 HTML 放上 GitHub（例如 <span class="num">stock-god-hk</span>），免費。</li>
+        <li><b>GitHub Actions 定時抓數據</b>：每個交易日收市後（港股 16:30、美股翌日清晨）自動跑 script 抓股價，更新頁面數據再 commit。</li>
+        <li><b>GitHub Pages 免費上線</b>：push 完自動部署，任何人開 link 就睇到最新版；亦可接 Vercel。</li>
+        <li><b>Issues 收意見</b>：用家可以開 Issue 報錯／提議加股票；<b>版本記錄</b>每一次更新都查得返。</li>
+        <li><b>進階</b>：Actions 計埋評分、北水、沽空，生成每日摘要；有 API key 嘅數據源放 GitHub Secrets，唔好寫入 code。</li>
+      </ol>
+      <div class="acts"><button id="copyPlan">📋 複製呢個計劃</button></div>
+      <small class="note">要正式開 repo 同 Actions，需要你點頭先做，唔會喺未批准下公開任何嘢。</small>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+var ASOF="2026-12-16 中午約12:00 HKT";
+/* price/chg/pe/div/eps/beta/52w/returns: Finnhub + etnet snapshot 2026-12-16 midday. null = source did not give it. */
+var S=[
+{code:"00700",name:"騰訊控股",sector:"科網",price:341.8,chg:-1.04,prev:345.4,pe:11.4,div:null,eps:24.32,beta:1.46,lo:333,hi:639,r5:0.69,r1m:-11.35,r6m:-22.86,rytd:-42.75,r1y:-42.54,turn:0,desc:"微信、QQ、遊戲（王者榮耀等）、廣告同金融科技（微信支付）嘅龍頭，仲有雲服務同 AI（混元、元寶）投資。",pros:"生態護城河深、現金流強、回購積極",cons:"AI 投入大增壓短期利潤率、遊戲監管同宏觀消費影響廣告"},
+{code:"09988",name:"阿里巴巴",sector:"科網",price:81.7,chg:-2.4,prev:83.75,pe:12.4,div:null,eps:5.51,beta:0.50,lo:80.96,hi:181.1,r5:-3.55,r1m:-9.54,r6m:-23.79,rytd:-42.89,r1y:-43.45,turn:10660,desc:"淘寶天貓電商、阿里雲、菜鳥物流同本地生活，近年重注 AI 同雲計算。",pros:"電商基本盤大、雲業務增長、估值偏低",cons:"電商競爭激烈、AI 資本開支大、消費疲弱"},
+{code:"03690",name:"美團",sector:"科網",price:68.65,chg:-2.6,prev:70.45,pe:null,div:null,eps:-3.84,beta:1.76,lo:61.05,hi:108,r5:3.79,r1m:-4.19,r6m:-8.96,rytd:-33.64,r1y:-31.11,turn:3740,desc:"外賣、到店酒旅、美團優選同閃購，本地生活服務龍頭。",pros:"外賣市佔高、即時零售增長",cons:"外賣補貼戰燒錢、盈利波動大"},
+{code:"01810",name:"小米集團",sector:"科網",price:24.64,chg:-1.8,prev:25.1,pe:21.5,div:null,eps:1.56,beta:1.86,lo:21.3,hi:43.64,r5:1.74,r1m:-15.34,r6m:-4.05,rytd:-37.35,r1y:-39.8,turn:4920,desc:"手機、IoT 家電同電動車（SU7/YU7），「人車家」生態。",pros:"汽車業務放量、IoT 生態黏性",cons:"汽車毛利壓力、手機市場競爭"},
+{code:"09618",name:"京東集團",sector:"科網",price:104.1,chg:-1.5,prev:105.7,pe:13.5,div:null,eps:6.59,beta:1.58,lo:95.25,hi:132.5,r5:1.87,r1m:-4.07,r6m:-7.08,rytd:-7.08,r1y:-6.49,turn:1160,desc:"自營電商加京東物流，主打正品同快速配送，拓展外賣同海外。",pros:"物流網絡強、估值唔貴",cons:"外賣新業務投入、電商增長放緩"},
+{code:"00005",name:"匯豐控股",sector:"銀行",price:119.9,chg:-1.6,prev:121.9,pe:null,div:4.84,eps:1.27,beta:1.40,lo:null,hi:null,r5:-5.33,r1m:-11.25,r6m:-10.13,rytd:5.97,r1y:11.81,turn:1390,desc:"全球大型銀行，亞洲（尤其香港）係盈利核心，財富管理同環球銀行業務為主。",pros:"股息吸引、亞洲財富管理增長",cons:"息口下行壓淨息差、信貸成本風險"},
+{code:"02388",name:"中銀香港",sector:"銀行",price:42.78,chg:-1.3,prev:43.34,pe:11.4,div:null,eps:3.80,beta:0.64,lo:36.84,hi:53.85,r5:-2.55,r1m:-14.18,r6m:-12.67,rytd:8.42,r1y:12.18,turn:581,desc:"香港主要發鈔銀行之一，零售同企業銀行、人民幣業務領先。",pros:"本地龍頭、資本充足、派息穩定",cons:"息差受壓、本地樓市信貸風險"},
+{code:"01398",name:"工商銀行",sector:"銀行",price:7.51,chg:-0.13,prev:7.52,pe:7.7,div:null,eps:1.03,beta:-1.01,lo:6.85,hi:9.49,r5:-1.38,r1m:-7.17,r6m:4.45,rytd:19.4,r1y:25.59,turn:1350,desc:"全球資產規模最大銀行之一，內地存貸款龍頭。",pros:"估值低、規模優勢、股息通常吸引",cons:"淨息差收窄、地方債同地產敞口"},
+{code:"01299",name:"友邦保險",sector:"保險",price:68.7,chg:-1.79,prev:69.95,pe:12.3,div:null,eps:0.59,beta:0.93,lo:68,hi:92.15,r5:-8.16,r1m:-12.26,r6m:-8.64,rytd:-14.02,r1y:-13.91,turn:2320,desc:"亞洲最大上市壽險集團，香港、中國、東南亞新業務價值增長係賣點。",pros:"亞洲中產保障需求、品牌強",cons:"內地銷售波動、投資市場波動"},
+{code:"02318",name:"中國平安",sector:"保險",price:49.46,chg:-0.44,prev:49.68,pe:9.2,div:null,eps:7.44,beta:0.11,lo:46.9,hi:74.88,r5:-4.05,r1m:-4.24,r6m:-12.23,rytd:-24.08,r1y:-22.6,turn:2180,desc:"壽險、產險、銀行同醫療養老生態嘅綜合金融集團。",pros:"估值低、醫療養老佈局",cons:"地產投資敞口、壽險增長壓力"},
+{code:"00941",name:"中國移動",sector:"電訊",price:77.9,chg:-0.13,prev:78,pe:11.4,div:6.99,eps:6.30,beta:-0.38,lo:null,hi:109.79,r5:0.45,r1m:-3.23,r6m:-4.18,rytd:-4.65,r1y:-7.59,turn:1520,desc:"全球最大電訊營運商，5G、算力網絡同政企業務增長。",pros:"高股息、現金流穩、防守性強",cons:"傳統業務增長慢、資本開支大"},
+{code:"01211",name:"比亞迪",sector:"汽車",price:55.4,chg:-4.73,prev:58.15,pe:16.4,div:0.71,eps:3.61,beta:-0.08,lo:null,hi:111.82,r5:-1.86,r1m:-14.9,r6m:-34.09,rytd:-41.9,r1y:-41.41,turn:2230,desc:"新能源車全球銷量龍頭，電池、半導體垂直整合，拓展海外市場。",pros:"成本控制強、海外擴張",cons:"價格戰壓毛利、估值波動大"},
+{code:"00883",name:"中國海洋石油",sector:"能源",price:21.32,chg:-0.19,prev:21.36,pe:6.5,div:null,eps:2.57,beta:-0.54,lo:null,hi:44.54,r5:0.09,r1m:-7.79,r6m:-9.58,rytd:0.09,r1y:5.54,turn:2430,desc:"中國最大海上油氣生產商，成本控制出色。",pros:"PE 低、油價高時現金流強",cons:"油價波動、地緣政治風險"},
+{code:"00823",name:"領展房產基金",sector:"房地產",price:39.02,chg:-0.66,prev:39.28,pe:null,div:6.45,eps:-2.86,beta:0.84,lo:34.12,hi:42.14,r5:-1.71,r1m:-5.01,r6m:6.03,rytd:12.32,r1y:14.09,turn:392,desc:"亞洲大型房地產投資信託，持有香港民生商場、停車場同海外物業。",pros:"民生商場抗跌、高息",cons:"息口高企壓估值、零售疲弱"},
+{code:"00002",name:"中電控股",sector:"公用",price:76.85,chg:-1.03,prev:77.65,pe:18.1,div:4.15,eps:4.22,beta:0.17,lo:66.6,hi:82.2,r5:-3.03,r1m:-6.05,r6m:4.27,rytd:10.42,r1y:12.27,turn:268,desc:"香港主要電力公司之一，澳洲同亞洲能源業務，管制計劃下回報穩定。",pros:"公用股防守性、派息穩",cons:"澳洲業務波動、燃料成本"},
+{code:"00016",name:"新鴻基地產",sector:"房地產",price:103.8,chg:-1.33,prev:105.2,pe:14.7,div:3.57,eps:7.39,beta:1.15,lo:92.65,hi:148.8,r5:-5.46,r1m:-5.64,r6m:-11.21,rytd:9.61,r1y:10.02,turn:677,desc:"香港大型地產發展商，住宅、商場（IFC、APM 等）同寫字樓組合。",pros:"土地儲備優質、收租組合強",cons:"樓市同息口壓力、寫字樓空置"},
+{code:"00066",name:"港鐵公司",sector:"公用",price:30.42,chg:-0.65,prev:30.62,pe:8.0,div:null,eps:2.46,beta:0.54,lo:29.58,hi:37.88,r5:-2.25,r1m:-6.34,r6m:-4.16,rytd:2.08,r1y:1.67,turn:188,desc:"香港鐵路營運商，車站商務同物業發展（上蓋項目）係重要利潤來源。",pros:"壟斷性交通、物業項目儲備",cons:"新線資本開支大、物業市道影響"},
+{code:"02020",name:"安踏體育",sector:"消費",price:80.45,chg:-2.31,prev:82.35,pe:12.1,div:null,eps:4.68,beta:0.71,lo:66.85,hi:88.8,r5:-0.92,r1m:-0.25,r6m:9.75,rytd:-0.12,r1y:-1.47,turn:667,desc:"中國體育用品龍頭，安踏、FILA、始祖鳥（Amer Sports）多品牌矩陣。",pros:"多品牌增長、營運效率高",cons:"消費疲弱、FILA 增長放緩"},
+{code:"01928",name:"金沙中國",sector:"博彩",price:9.70,chg:-2.22,prev:9.92,pe:12.1,div:null,eps:0.11,beta:0.66,lo:9.6,hi:21.48,r5:-5.23,r1m:-12.42,r6m:-31.58,rytd:-50.54,r1y:-51.35,turn:253,desc:"澳門綜合度假村營運商，威尼斯人、巴黎人、倫敦人等物業。",pros:"澳門旅遊復甦受惠、物業組合大",cons:"博彩監管、貴賓廳業務萎縮"},
+{code:"00267",name:"中信股份",sector:"綜合",price:12.39,chg:-1.20,prev:12.54,pe:5.0,div:null,eps:2.02,beta:0.98,lo:10.42,hi:13.95,r5:1.31,r1m:-2.67,r6m:-5.85,rytd:2.74,r1y:3.25,turn:223,desc:"大型綜合企業，金融、資源能源、製造同新消費（麥當勞中國等）。",pros:"PE 極低、業務分散",cons:"集團折讓大、業務複雜難估值"}
+];
+</script>
+<script>
+var KEY="gu-piao-shen-qi-v1";
+var store={favs:[],alerts:[],cmp:["00700","09988"],cash:100000,hold:{}};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);for(var k in store)if(p[k]!==undefined)store[k]=p[k];}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function byCode(c){for(var i=0;i<S.length;i++)if(S[i].code===c)return S[i];return null;}
+function fmt(n,d){if(n===null||n===undefined||isNaN(n))return"—";return Number(n).toLocaleString("en-HK",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+function pct(n){if(n===null||n===undefined)return"—";return (n>0?"+":"")+n.toFixed(2)+"%";}
+function cls(n){return n>0?"up":n<0?"down":"flat";}
+function arrow(n){return n>0?"▲":n<0?"▼":"■";}
+function clamp(v){return Math.max(0,Math.min(100,v));}
+/* 神器評分：技術指標加權，唔係投資建議 */
+function scoreParts(s){
+  var mom=clamp(50+s.r5*4);
+  var trend=clamp(50+(s.r1m+s.r6m)/2*1.1);
+  var today=clamp(50+(s.chg-(-0.82))*9);
+  var pos=(s.lo&&s.hi&&s.hi>s.lo)?clamp((s.price-s.lo)/(s.hi-s.lo)*100):50;
+  var val=s.pe?clamp(115-s.pe*4.2):50;
+  var div=s.div?clamp(35+s.div*9):45;
+  var total=Math.round(mom*.18+trend*.26+today*.14+pos*.14+val*.18+div*.10);
+  return{total:total,parts:[["短線動量（5日）",mom],["中線趨勢（1–6月）",trend],["今日相對大市",today],["52週位置",pos],["估值（PE）",val],["股息吸引力",div]]};
+}
+function scoreLabel(t){return t>=65?["偏強","#d92d20"]:t>=55?["中性偏強","#e07b24"]:t>=45?["中性","#8a6d1f"]:t>=35?["中性偏弱","#3d9970"]:["偏弱","#07864a"];}
+function spark(s,w,h){
+  var pts=[s.price/(1+s.r1y/100),s.price/(1+s.r6m/100),s.price/(1+s.r1m/100),s.price/(1+s.r5/100),s.prev,s.price];
+  var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),rg=(mx-mn)||1;
+  var d=pts.map(function(v,i){return (i/(pts.length-1)*w).toFixed(1)+","+(h-3-(v-mn)/rg*(h-6)).toFixed(1);}).join(" ");
+  var col=s.r1y>=0?"var(--up)":"var(--down)";
+  return '<svg width="'+w+'" height="'+h+'" aria-hidden="true"><polyline points="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show");},2400);}
+function stockCard(s){
+  var sc=scoreParts(s),lb=scoreLabel(sc.total),fav=store.favs.indexOf(s.code)>=0;
+  return '<div class="stock" role="button" tabindex="0" data-open="'+s.code+'" aria-label="'+s.name+'詳情">'
+   +'<div class="r1"><div><span class="nm">'+s.name+'</span> <span class="cd num">'+s.code+' · '+s.sector+'</span></div>'
+   +'<button class="star" data-fav="'+s.code+'" aria-label="收藏'+s.name+'">'+(fav?"★":"☆")+'</button></div>'
+   +'<div class="r1"><span class="pr num">$'+fmt(s.price,2)+'</span>'+spark(s,96,34)+'</div>'
+   +'<div class="meta"><span class="'+cls(s.chg)+' num" style="font-weight:700">'+arrow(s.chg)+' '+pct(s.chg)+'</span>'
+   +'<span>PE '+(s.pe?fmt(s.pe,1):"—")+' · 息 '+(s.div?fmt(s.div,2)+"%":"—")+'</span>'
+   +'<span class="score" style="background:'+lb[1]+'">評分 '+sc.total+' '+lb[0]+'</span></div></div>';
+}
+function renderList(){
+  var q=$("q").value.trim(),sec=$("sector").value,sort=$("sort").value;
+  var arr=S.filter(function(s){return(!sec||s.sector===sec)&&(!q||s.code.indexOf(q)>=0||s.name.indexOf(q)>=0||s.sector.indexOf(q)>=0);});
+  var key={turn:function(s){return -s.turn;},chgD:function(s){return -s.chg;},chgA:function(s){return s.chg;},
+    score:function(s){return -scoreParts(s).total;},pe:function(s){return s.pe||999;},
+    div:function(s){return -(s.div||0);},price:function(s){return -s.price;}}[sort];
+  arr.sort(function(a,b){return key(a)-key(b);});
+  $("listTitle").textContent=q||sec?("搜尋結果（"+arr.length+" 隻）"):"全部股票（"+arr.length+" 隻）";
+  $("list").innerHTML=arr.length?arr.map(stockCard).join(""):'<div class="empty">搵唔到「'+q+'」。<br>呢頁收錄 20 隻熱門港股，試下輸入 0700、騰訊、匯豐、銀行…</div>';
+  bindCards($("list"));
+}
+function renderHot(){
+  var gain=S.slice().sort(function(a,b){return b.chg-a.chg;})[0];
+  var lose=S.slice().sort(function(a,b){return a.chg-b.chg;})[0];
+  var active=S.slice().sort(function(a,b){return b.turn-a.turn;})[0];
+  var best=S.slice().sort(function(a,b){return scoreParts(b).total-scoreParts(a).total;})[0];
+  function h(t,s,v){return '<div class="h"><b>'+t+'</b><a href="#" data-open="'+s.code+'">'+s.name+' '+s.code+'</a><div class="num '+cls(s.chg)+'">$'+fmt(s.price,2)+' '+pct(s.chg)+'</div><small style="color:var(--mut)">'+v+'</small></div>';}
+  $("hot").innerHTML=h("🚀 今日最強",gain,"20隻入面表現最好（跌幅最細）")+h("📉 今日最弱",lose,"20隻入面跌幅最大")
+    +h("💰 成交最活躍",active,"日均成交額約 $"+fmt(active.turn/100,0)+" 億")+h("🧭 評分最高",best,"神器評分 "+scoreParts(best).total+" 分（非投資建議）");
+  bindCards($("hot"));
+}
+function bindCards(root){
+  root.querySelectorAll("[data-open]").forEach(function(el){
+    el.addEventListener("click",function(e){if(e.target.closest("[data-fav]"))return;e.preventDefault();openDetail(el.getAttribute("data-open"));});
+    el.addEventListener("keydown",function(e){if(e.key==="Enter")openDetail(el.getAttribute("data-open"));});
+  });
+  root.querySelectorAll("[data-fav]").forEach(function(el){
+    el.addEventListener("click",function(e){e.stopPropagation();toggleFav(el.getAttribute("data-fav"));});
+  });
+}
+function toggleFav(code){
+  var i=store.favs.indexOf(code),s=byCode(code);
+  if(i>=0){store.favs.splice(i,1);toast("已取消收藏 "+s.name);}else{store.favs.push(code);toast("⭐ 已收藏 "+s.name);}
+  save();renderList();renderFav();
+  if($("overlay").classList.contains("open"))openDetail(code,true);
+}
+function renderFav(){
+  var arr=store.favs.map(byCode).filter(Boolean);
+  $("favList").innerHTML=arr.length?'<div class="grid">'+arr.map(stockCard).join("")+'</div>'
+    :'<div class="empty">未有收藏。<br>喺市場頁撳股票右上角 ☆，就會出現喺呢度，永久保存。</div>';
+  bindCards($("favList"));
+}
+/* ---- 詳情 ---- */
+var cur=null;
+function bigChart(s){
+  var labels=["1年前","6個月前","1個月前","5日前","昨收","今日"];
+  var pts=[s.price/(1+s.r1y/100),s.price/(1+s.r6m/100),s.price/(1+s.r1m/100),s.price/(1+s.r5/100),s.prev,s.price];
+  var W=640,H=210,P=34,mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),rg=(mx-mn)||1;
+  var xy=pts.map(function(v,i){return[P+i/(pts.length-1)*(W-2*P),H-28-(v-mn)/rg*(H-56)];});
+  var line=xy.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1);}).join(" ");
+  var area=P+","+(H-28)+" "+line+" "+(W-P)+","+(H-28);
+  var col=s.r1y>=0?"#d92d20":"#07864a";
+  var dots=xy.map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+col+'"/><text x="'+p[0]+'" y="'+(p[1]-10)+'" text-anchor="middle" font-size="12" fill="var(--mut)">$'+fmt(pts[i],pts[i]<20?2:0)+'</text><text x="'+p[0]+'" y="'+(H-8)+'" text-anchor="middle" font-size="12" fill="var(--mut)">'+labels[i]+'</text>';}).join("");
+  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img" aria-label="'+s.name+'走勢圖"><polygon points="'+area+'" fill="'+col+'" opacity="0.12"/><polyline points="'+line+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linejoin="round"/>'+dots+'</svg>'
+   +'<small class="note">走勢由來源回報數據（5日／1月／6月／1年）反推各時點股價，係示意圖，唔係逐日K線。</small>';
+}
+function openDetail(code,keep){
+  var s=byCode(code);if(!s)return;cur=s;
+  var sc=scoreParts(s),lb=scoreLabel(sc.total),fav=store.favs.indexOf(code)>=0;
+  var pos=(s.lo&&s.hi)?clamp((s.price-s.lo)/(s.hi-s.lo)*100):null;
+  var rets=[["今日",s.chg],["5日",s.r5],["1個月",s.r1m],["6個月",s.r6m],["今年至今",s.rytd],["1年",s.r1y]];
+  $("sheet").innerHTML=
+   '<button class="close" id="closeBtn" aria-label="關閉">✕</button>'
+   +'<div style="font-size:13px;color:var(--mut)" class="num">'+s.code+' · '+s.sector+' · 快照 '+ASOF+'</div>'
+   +'<h2 style="font-size:28px;margin:2px 0">'+s.name+'</h2>'
+   +'<div class="num" style="font-size:38px;font-weight:700">$'+fmt(s.price,2)+' <span class="'+cls(s.chg)+'" style="font-size:20px">'+arrow(s.chg)+' '+pct(s.chg)+'</span></div>'
+   +'<div class="acts"><button id="favBtn">'+(fav?"★ 已收藏":"☆ 收藏")+'</button><button id="speakBtn">🔊 粵語讀價</button><button id="cmpBtn">⚖️ 加入對比</button></div>'
+   +'<div class="panel"><h3>📈 走勢圖</h3>'+bigChart(s)+'</div>'
+   +'<div class="statgrid">'
+   +stat("昨收","$"+fmt(s.prev,2))+stat("市盈率 PE",s.pe?fmt(s.pe,1)+" 倍":"—")+stat("股息率",s.div?fmt(s.div,2)+"%":"—")
+   +stat("每股盈利 EPS",s.eps!==null?fmt(s.eps,2):"—")+stat("Beta 波動",s.beta!==null?fmt(s.beta,2):"—")
+   +stat("日均成交額",s.turn?"$"+fmt(s.turn/100,0)+" 億":"—")+stat("52週高",s.hi?"$"+fmt(s.hi,2):"—")+stat("52週低",s.lo?"$"+fmt(s.lo,2):"—")
+   +'</div>'
+   +(pos!==null?'<div class="panel"><h3>52週高低位置</h3><div class="range52"><i style="left:'+pos+'%"></i></div><div style="display:flex;justify-content:space-between;color:var(--mut);font-size:13px"><span>低 $'+fmt(s.lo,2)+'</span><span>現價喺區間 '+fmt(pos,0)+'% 位置</span><span>高 $'+fmt(s.hi,2)+'</span></div></div>':"")
+   +'<div class="panel"><h3>🧭 升跌預測評分：<span class="score" style="background:'+lb[1]+';font-size:15px;padding:3px 12px">'+sc.total+' 分 · '+lb[0]+'</span></h3>'
+   +sc.parts.map(function(p){return '<div class="bar-row"><span>'+p[0]+'</span><div class="track"><div class="fill" style="width:'+p[1]+'%"></div></div><b class="num">'+Math.round(p[1])+'</b></div>';}).join("")
+   +'<small class="note">評分方法：短線動量、趨勢、相對大市、52週位置、PE估值、股息加權計出嚟，純技術／數據指標，<b>唔係投資建議，唔保證升跌</b>。投資前請睇業績同新聞，自行判斷。</small></div>'
+   +'<div class="panel"><h3>🏢 公司分析</h3><p style="margin:4px 0">'+s.desc+'</p><p style="margin:4px 0">✅ <b>優勢：</b>'+s.pros+'</p><p style="margin:4px 0">⚠️ <b>風險：</b>'+s.cons+'</p>'
+   +'<div class="bar-row" style="grid-template-columns:86px 1fr"><span>回報表現</span><span>'+rets.map(function(r){return r[0]+' <b class="num '+cls(r[1])+'">'+pct(r[1])+'</b>';}).join(" · ")+'</span></div></div>'
+   +'<div class="panel"><h3>🔔 價格提示</h3><div class="rowline"><select id="alDir"><option value="above">升穿</option><option value="below">跌穿</option></select>'
+   +'<input type="number" id="alPrice" step="0.01" min="0" value="'+fmt(s.price,2)+'" aria-label="提示價"><button id="alAdd">加提示</button></div>'
+   +'<small class="note">現價 $'+fmt(s.price,2)+'（快照）。提示會保存，喺「價格提示」頁睇有冇觸發。</small></div>'
+   +'<div class="panel"><h3>💼 模擬買賣（快照價 $'+fmt(s.price,2)+'）</h3>'
+   +'<div class="rowline"><input type="number" id="simAmt" min="0" step="1000" value="10000" aria-label="金額"> 元'
+   +'<button id="buyBtn">買入</button><button id="sellBtn">賣出</button></div>'
+   +'<div id="simInfo" style="color:var(--mut)"></div></div>';
+  $("overlay").classList.add("open");
+  if(!keep)$("sheet").scrollTop=0;
+  $("closeBtn").onclick=closeDetail;
+  $("favBtn").onclick=function(){toggleFav(code);};
+  $("speakBtn").onclick=function(){speak(s);};
+  $("cmpBtn").onclick=function(){
+    if(store.cmp.indexOf(code)<0){store.cmp.push(code);if(store.cmp.length>3)store.cmp.shift();}
+    save();closeDetail();switchTab("compare");toast("已加入對比："+s.name);
+  };
+  $("alAdd").onclick=function(){
+    var p=parseFloat($("alPrice").value);if(!p||p<=0){toast("請輸入正確價格");return;}
+    store.alerts.push({code:code,dir:$("alDir").value,price:p});save();renderAlerts();
+    toast("🔔 已加提示："+s.name+($("alDir").value==="above"?" 升穿 $":" 跌穿 $")+fmt(p,2));
+  };
+  function simInfo(){
+    var h=store.hold[code];
+    $("simInfo").textContent="現金 $"+fmt(store.cash,0)+(h?(" · 持有 "+fmt(h.shares,2)+" 股，平均成本 $"+fmt(h.cost,2)):" · 未持有呢隻");
+  }
+  simInfo();
+  $("buyBtn").onclick=function(){
+    var amt=parseFloat($("simAmt").value);if(!amt||amt<=0)return toast("請輸入正確金額");
+    if(amt>store.cash)return toast("現金唔夠，得 $"+fmt(store.cash,0));
+    var sh=amt/s.price,h=store.hold[code]||{shares:0,cost:0};
+    h.cost=(h.cost*h.shares+amt)/(h.shares+sh);h.shares+=sh;store.hold[code]=h;store.cash-=amt;
+    save();simInfo();renderSim();toast("💼 已買入 "+s.name+" "+fmt(sh,2)+" 股");
+  };
+  $("sellBtn").onclick=function(){
+    var amt=parseFloat($("simAmt").value),h=store.hold[code];
+    if(!h||h.shares<=0)return toast("你未持有 "+s.name);
+    if(!amt||amt<=0)return toast("請輸入正確金額");
+    var sh=Math.min(amt/s.price,h.shares),proceed=sh*s.price;
+    h.shares-=sh;store.cash+=proceed;if(h.shares<0.0001)delete store.hold[code];
+    save();simInfo();renderSim();toast("💼 已賣出 "+s.name+"，收返 $"+fmt(proceed,0));
+  };
+}
+function stat(k,v){return '<div class="stat"><small>'+k+'</small><b class="num">'+v+'</b></div>';}
+function closeDetail(){$("overlay").classList.remove("open");}
+$("overlay").addEventListener("click",function(e){if(e.target===this)closeDetail();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDetail();});
+function speak(s){
+  try{
+    var u=new SpeechSynthesisUtterance(s.name+"，編號"+s.code.split("").join(" ")+"，現價"+s.price+"蚊，今日"+(s.chg>0?"升":s.chg<0?"跌":"冇升跌")+Math.abs(s.chg).toFixed(2)+"個巴仙。呢個係"+ASOF+"嘅快照價，唔係即時價。");
+    u.lang="zh-HK";u.rate=0.95;
+    var vs=speechSynthesis.getVoices().filter(function(v){return /zh[-_]HK|yue|Cantonese/i.test(v.lang+v.name);});
+    if(vs.length)u.voice=vs[0];
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(e){toast("呢部機唔支援語音朗讀");}
+}
+/* ---- 對比 ---- */
+function renderCompare(){
+  $("pick").innerHTML=S.map(function(s){
+    return '<button data-pick="'+s.code+'" class="'+(store.cmp.indexOf(s.code)>=0?"on":"")+'">'+s.name+' '+s.code+'</button>';
+  }).join("");
+  $("pick").querySelectorAll("[data-pick]").forEach(function(b){b.onclick=function(){
+    var c=b.getAttribute("data-pick"),i=store.cmp.indexOf(c);
+    if(i>=0)store.cmp.splice(i,1);else{store.cmp.push(c);if(store.cmp.length>3)store.cmp.shift();}
+    save();renderCompare();
+  };});
+  var arr=store.cmp.map(byCode).filter(Boolean);
+  if(arr.length<2){$("cmpOut").innerHTML='<div class="empty">揀多最少一隻（共 2–3 隻）就可以對比。</div>';return;}
+  var rows=[["現價",function(s){return "$"+fmt(s.price,2);}],["今日升跌",function(s){return pct(s.chg);}],
+   ["神器評分",function(s){var t=scoreParts(s).total;return t+"（"+scoreLabel(t)[0]+"）";}],
+   ["PE 市盈率",function(s){return s.pe?fmt(s.pe,1):"—";}],["股息率",function(s){return s.div?fmt(s.div,2)+"%":"—";}],
+   ["EPS",function(s){return s.eps!==null?fmt(s.eps,2):"—";}],["Beta",function(s){return s.beta!==null?fmt(s.beta,2):"—";}],
+   ["52週高",function(s){return s.hi?"$"+fmt(s.hi,2):"—";}],["52週低",function(s){return s.lo?"$"+fmt(s.lo,2):"—";}],
+   ["5日回報",function(s){return pct(s.r5);}],["1個月",function(s){return pct(s.r1m);}],["6個月",function(s){return pct(s.r6m);}],
+   ["1年回報",function(s){return pct(s.r1y);}],["行業",function(s){return s.sector;}]];
+  var colors=["#0b5cad","#d92d20","#07864a"];
+  var W=640,H=200,P=36,series=arr.map(function(s){
+    var base=s.price/(1+s.r1y/100);
+    return [100,100*(s.price/(1+s.r6m/100))/base,100*(s.price/(1+s.r1m/100))/base,100*(s.price/(1+s.r5/100))/base,100*s.prev/base,100*s.price/base];
+  });
+  var all=[].concat.apply([],series),mn=Math.min.apply(null,all),mx=Math.max.apply(null,all),rg=(mx-mn)||1;
+  var lines=series.map(function(pts,i){
+    var d=pts.map(function(v,j){return (P+j/5*(W-2*P)).toFixed(1)+","+(H-26-(v-mn)/rg*(H-48)).toFixed(1);}).join(" ");
+    return '<polyline points="'+d+'" fill="none" stroke="'+colors[i]+'" stroke-width="3" stroke-linejoin="round"/>';
+  }).join("");
+  var labels=["1年前","6月前","1月前","5日前","昨收","今日"].map(function(t,j){
+    return '<text x="'+(P+j/5*(W-2*P))+'" y="'+(H-6)+'" text-anchor="middle" font-size="12" fill="var(--mut)">'+t+'</text>';}).join("");
+  $("cmpOut").innerHTML='<div class="panel"><h3>相對走勢（1年前 = 100）</h3>'
+   +arr.map(function(s,i){return '<span style="color:'+colors[i]+';font-weight:900">━ '+s.name+'</span> ';}).join("")
+   +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">'+lines+labels+'</svg></div>'
+   +'<div style="overflow-x:auto"><table><tr><th>指標</th>'+arr.map(function(s){return '<th>'+s.name+'<br><span class="num" style="color:var(--mut)">'+s.code+'</span></th>';}).join("")+'</tr>'
+   +rows.map(function(r){return '<tr><td>'+r[0]+'</td>'+arr.map(function(s){return '<td class="num">'+r[1](s)+'</td>';}).join("")+'</tr>';}).join("")
+   +'</table></div><small class="note">評分同走勢都係由快照數據計出，唔係投資建議。</small>';
+}
+/* ---- 模擬倉 ---- */
+function renderSim(){
+  var codes=Object.keys(store.hold),total=store.cash,rows="";
+  codes.forEach(function(c){
+    var s=byCode(c),h=store.hold[c];if(!s)return;
+    var val=h.shares*s.price,pl=val-h.shares*h.cost;total+=val;
+    rows+='<tr><td><a href="#" data-open="'+c+'" style="color:var(--acc);font-weight:700;text-decoration:none">'+s.name+'</a> <span class="num" style="color:var(--mut)">'+c+'</span></td>'
+     +'<td class="num">'+fmt(h.shares,2)+'</td><td class="num">$'+fmt(h.cost,2)+'</td><td class="num">$'+fmt(s.price,2)+'</td>'
+     +'<td class="num">$'+fmt(val,0)+'</td><td class="num '+cls(pl)+'">'+(pl>=0?"+":"-")+'$'+fmt(Math.abs(pl),0)+'</td></tr>';
+  });
+  var plAll=total-100000;
+  $("simOut").innerHTML='<div class="statgrid">'+stat("現金","$"+fmt(store.cash,0))+stat("總資產","$"+fmt(total,0))
+   +stat("累計盈虧",(plAll>=0?"+":"-")+"$"+fmt(Math.abs(plAll),0)+"（"+pct(plAll/1000)+"）")+stat("持倉數目",codes.length+" 隻")+'</div>'
+   +(rows?'<div style="overflow-x:auto"><table><tr><th>股票</th><th>股數</th><th>成本</th><th>現價</th><th>市值</th><th>盈虧</th></tr>'+rows+'</table></div>'
+     :'<div class="empty">未有持倉。開局資金 $100,000，去股票詳情頁撳「買入」試下。</div>')
+   +'<div class="acts"><button id="simReset">🔄 重置模擬倉（返 $100,000）</button></div>';
+  bindCards($("simOut"));
+  $("simReset").onclick=function(){store.cash=100000;store.hold={};save();renderSim();toast("模擬倉已重置");};
+}
+/* ---- 提示 ---- */
+function renderAlerts(){
+  if(!store.alerts.length){$("alertOut").innerHTML='<div class="empty">未有價格提示。<br>去股票詳情頁，set「升穿／跌穿」某個價就會加到呢度。</div>';return;}
+  $("alertOut").innerHTML='<div style="overflow-x:auto"><table><tr><th>股票</th><th>提示</th><th>快照價</th><th>狀態</th><th></th></tr>'
+   +store.alerts.map(function(a,i){
+     var s=byCode(a.code);if(!s)return"";
+     var hit=a.dir==="above"?s.price>=a.price:s.price<=a.price;
+     return '<tr><td><a href="#" data-open="'+a.code+'" style="color:var(--acc);font-weight:700;text-decoration:none">'+s.name+'</a></td>'
+      +'<td class="num">'+(a.dir==="above"?"升穿":"跌穿")+' $'+fmt(a.price,2)+'</td><td class="num">$'+fmt(s.price,2)+'</td>'
+      +'<td>'+(hit?'<b class="up">🔔 已觸發</b>':'<span style="color:var(--mut)">未觸發</span>')+'</td>'
+      +'<td><button data-del="'+i+'" aria-label="刪除提示">✕</button></td></tr>';
+   }).join("")+'</table></div>';
+  bindCards($("alertOut"));
+  $("alertOut").querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){
+    store.alerts.splice(+b.getAttribute("data-del"),1);save();renderAlerts();toast("已刪除提示");};});
+}
+/* ---- tabs / init ---- */
+function switchTab(t){
+  document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===t);});
+  ["market","fav","compare","sim","alerts","us","cal","more"].forEach(function(x){$("tab-"+x).hidden=x!==t;});
+  if(t==="fav")renderFav();if(t==="compare")renderCompare();if(t==="sim")renderSim();if(t==="alerts")renderAlerts();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){switchTab(b.getAttribute("data-tab"));};});
+var sectors=[];S.forEach(function(s){if(sectors.indexOf(s.sector)<0)sectors.push(s.sector);});
+$("sector").innerHTML='<option value="">全部行業</option>'+sectors.map(function(x){return '<option>'+x+'</option>';}).join("");
+["q","sector","sort"].forEach(function(id){$(id).addEventListener("input",renderList);$(id).addEventListener("change",renderList);});
+var upN=S.filter(function(s){return s.chg>0;}).length,dnN=S.filter(function(s){return s.chg<0;}).length;
+$("breadth").innerHTML='20隻熱門股：<b style="color:#ff8a7a">'+upN+' 升</b> · <b style="color:#2fce8b">'+dnN+' 跌</b>';
+
+/* ---- 美股 / ETF / 熱力圖 / 期權 ---- */
+var US=[
+{code:"AAPL",name:"蘋果 Apple",price:327.68,chg:-1.50,desc:"iPhone、服務業務（App Store、iCloud）"},
+{code:"MSFT",name:"微軟 Microsoft",price:422.28,chg:-1.38,desc:"Windows、Office、Azure 雲同 AI Copilot"},
+{code:"NVDA",name:"英偉達 Nvidia",price:119.22,chg:-3.56,desc:"AI 晶片龍頭，今日創今年新低"},
+{code:"GOOGL",name:"Alphabet（Google）",price:262.57,chg:-1.51,desc:"搜尋、YouTube、Google Cloud、Gemini"},
+{code:"AMZN",name:"亞馬遜 Amazon",price:250.87,chg:-0.95,desc:"電商加 AWS 雲服務"},
+{code:"META",name:"Meta（Facebook）",price:657.72,chg:-0.22,desc:"Facebook、Instagram、WhatsApp、AI 投入大"},
+{code:"TSLA",name:"Tesla 特斯拉",price:366.18,chg:1.00,desc:"電動車、儲能、輔助駕駛；七雄唯一升"},
+{code:"ORCL",name:"甲骨文 Oracle",price:108.32,chg:9.86,desc:"雲端數據庫，業績後急升近一成"}];
+var ETF=[
+{code:"02800",name:"盈富基金",cur:"HK$",price:22.12,chg:-0.90,desc:"追蹤恒生指數 · 今日半日"},
+{code:"03033",name:"南方恒生科技",cur:"HK$",price:3.486,chg:-0.97,desc:"追蹤恒生科技指數 · 今日半日"},
+{code:"SPY",name:"SPDR 標普500 ETF",cur:"US$",price:688.57,chg:-1.27,desc:"追蹤標普500 · 12月15日收市"},
+{code:"QQQ",name:"Invesco 納指100 ETF",cur:"US$",price:626.53,chg:-0.83,desc:"追蹤納斯達克100 · 12月15日收市"},
+{code:"DIA",name:"SPDR 道指 ETF",cur:"US$",price:477.56,chg:-1.60,desc:"追蹤道瓊斯指數 · 12月15日收市"}];
+function miniCard(s,cur){
+  return '<div class="stock"><div class="r1"><div><span class="nm">'+s.name+'</span> <span class="cd num">'+s.code+'</span></div></div>'
+   +'<div class="pr num">'+cur+fmt(s.price,2)+'</div>'
+   +'<div class="meta"><span class="'+cls(s.chg)+' num" style="font-weight:700">'+arrow(s.chg)+' '+pct(s.chg)+'</span></div>'
+   +'<div style="color:var(--mut);font-size:13px;margin-top:4px">'+s.desc+'</div></div>';
+}
+function renderUS(){$("usList").innerHTML=US.map(function(s){return miniCard(s,"US$");}).join("");
+$("etfList").innerHTML=ETF.map(function(s){return miniCard(s,s.cur);}).join("");}
+renderUS();
+function renderHeat(){
+  var by={};S.forEach(function(s){(by[s.sector]=by[s.sector]||[]).push(s);});
+  var arr=Object.keys(by).map(function(k){
+    var a=by[k],avg=a.reduce(function(t,s){return t+s.chg;},0)/a.length;
+    return{k:k,avg:avg,n:a.length,best:a.slice().sort(function(x,y){return y.chg-x.chg;})[0]};
+  }).sort(function(a,b){return b.avg-a.avg;});
+  $("heat").innerHTML=arr.map(function(x){
+    var t=Math.min(1,Math.abs(x.avg)/3);
+    var bg=x.avg>=0?("rgba(217,45,32,"+(0.35+0.65*t)+")"):("rgba(7,134,74,"+(0.35+0.65*t)+")");
+    return '<div class="tile" style="background:'+bg+'"><b>'+x.k+'（'+x.n+'隻）</b><span class="num">'+arrow(x.avg)+' '+pct(x.avg)+'</span><br><small>最強：'+x.best.name+' '+pct(x.best.chg)+'</small></div>';
+  }).join("");
+}
+renderHeat();
+function renderOpt(){
+  var type=$("optType").value,K=parseFloat($("optStrike").value)||0,P=parseFloat($("optPrem").value)||0,spot=parseFloat($("optSpot").value)||0;
+  var intrinsic=type==="call"?Math.max(0,spot-K):Math.max(0,K-spot);
+  var pl=intrinsic-P,be=type==="call"?K+P:K-P;
+  var W=640,H=190,pad=36,lo=Math.min(K,spot)*0.75,hi=Math.max(K,spot)*1.25||1;
+  function X(v){return pad+(v-lo)/(hi-lo)*(W-2*pad);}
+  function Y(v){var mx=Math.max(P*2,Math.abs(pl),10);return H/2-v/(mx*1.4)*(H/2-18);}
+  var pts=[];for(var i=0;i<=40;i++){var v=lo+(hi-lo)*i/40;
+    var iv=type==="call"?Math.max(0,v-K):Math.max(0,K-v);pts.push(X(v).toFixed(1)+","+Y(iv-P).toFixed(1));}
+  $("optOut").innerHTML='<div class="statgrid">'
+   +stat("到期每股盈虧",(pl>=0?"+":"-")+"$"+fmt(Math.abs(pl),2))
+   +stat("打和點（股價要到）","$"+fmt(be,2))
+   +stat("最大損失（每股）","$"+fmt(P,2))
+   +stat("內在值","$"+fmt(intrinsic,2))+'</div>'
+   +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img" aria-label="期權到期盈虧圖">'
+   +'<line x1="'+pad+'" y1="'+Y(0)+'" x2="'+(W-pad)+'" y2="'+Y(0)+'" stroke="var(--line)" stroke-width="2"/>'
+   +'<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+(pl>=0?"#d92d20":"#07864a")+'" stroke-width="3" stroke-linejoin="round"/>'
+   +'<circle cx="'+X(spot)+'" cy="'+Y(pl)+'" r="5" fill="var(--ink)"/>'
+   +'<text x="'+X(spot)+'" y="'+(Y(pl)-12)+'" text-anchor="middle" font-size="13" fill="var(--mut)">股價 $'+fmt(spot,0)+' → '+(pl>=0?"賺":"蝕")+' $'+fmt(Math.abs(pl),2)+'/股</text>'
+   +'<text x="'+X(K)+'" y="'+(H-8)+'" text-anchor="middle" font-size="12" fill="var(--mut)">行使價 $'+fmt(K,0)+'</text></svg>'
+   +'<small class="note">'+(type==="call"
+     ?"Call：到期股價高過打和點 $"+fmt(be,2)+" 先有賺；低過行使價，權利金全蝕。"
+     :"Put：到期股價低過打和點 $"+fmt(be,2)+" 先有賺；高過行使價，權利金全蝕。")+'</small>';
+}
+["optType","optStrike","optPrem","optSpot"].forEach(function(id){$(id).addEventListener("input",renderOpt);$(id).addEventListener("change",renderOpt);});
+renderOpt();
+$("copyPlan").onclick=function(){
+  var t="股票神器 GitHub 自動更新計劃：1) 開 repo 放 HTML；2) GitHub Actions 每個交易日收市後抓港股/美股數據更新頁面；3) GitHub Pages 免費部署（或接 Vercel）；4) Issues 收意見、保留版本記錄；5) API key 放 GitHub Secrets。";
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast("📋 已複製計劃");},function(){toast(t);});}
+  else toast(t);
+};
+renderHot();renderList();renderFav();renderCompare();renderSim();renderAlerts();
+
+/* ---- 15分鐘延遲股價自動更新（東方財富延遲行情，免費公開源） ---- */
+var USMKT={AAPL:105,MSFT:105,NVDA:105,GOOGL:105,AMZN:105,META:105,TSLA:105,ORCL:106,SPY:107,QQQ:105,DIA:107};
+var liveBusy=false;
+function hkTime(){try{return new Date().toLocaleTimeString("zh-HK",{timeZone:"Asia/Hong_Kong",hour12:false});}catch(e){return new Date().toLocaleTimeString();}}
+function refreshQuotes(manual){
+  if(liveBusy)return;liveBusy=true;
+  var st=$("liveStatus");
+  var ids=S.map(function(s){return "116."+s.code;})
+    .concat(["116.02800","116.03033"])
+    .concat(US.map(function(s){return USMKT[s.code]+"."+s.code;}))
+    .concat(ETF.filter(function(s){return USMKT[s.code];}).map(function(s){return USMKT[s.code]+"."+s.code;}));
+  var url="https://push2delay.eastmoney.com/api/qt/ulist.np/get?secids="+ids.join(",")+"&fields=f2,f3,f12,f13,f18";
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort();},9000):null;
+  fetch(url,ctrl?{signal:ctrl.signal}:{}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
+  }).then(function(j){
+    if(timer)clearTimeout(timer);
+    var diff=j&&j.data&&j.data.diff;
+    if(!diff||!diff.length)throw new Error("no data");
+    var n=0;
+    diff.forEach(function(d){
+      if(typeof d.f2!=="number"||d.f2<=0)return;
+      var price=d.f2/1000,chg=(typeof d.f3==="number")?d.f3/100:null,prev=(typeof d.f18==="number"&&d.f18>0)?d.f18/1000:null;
+      var s=byCode(d.f12);
+      if(s&&d.f13===116){s.price=price;if(chg!==null)s.chg=chg;if(prev)s.prev=prev;n++;return;}
+      US.concat(ETF).forEach(function(x){if(x.code===d.f12){x.price=price;if(chg!==null)x.chg=chg;n++;}});
+    });
+    if(!n)throw new Error("no match");
+    renderList();renderHot();renderHeat();renderUS();renderFav();renderSim();renderAlerts();
+    var upN2=S.filter(function(s){return s.chg>0;}).length,dnN2=S.filter(function(s){return s.chg<0;}).length;
+    $("breadth").innerHTML='20隻熱門股：<b style="color:#ff8a7a">'+upN2+' 升</b> · <b style="color:#2fce8b">'+dnN2+' 跌</b>';
+    st.innerHTML="🟢 <b>延遲股價已更新</b>（約15分鐘延遲 · 東方財富延遲行情）· 最後成功更新：<b class='num'>"+hkTime()+"</b>（香港時間）· 每分鐘自動更新，唔好用嚟落盤";
+    if(manual)toast("🔄 延遲股價已更新（約15分鐘延遲）");
+  }).catch(function(e){
+    if(timer)clearTimeout(timer);
+    st.innerHTML="⚠️ <b>延遲股價更新失敗</b>，而家顯示緊之前嘅快照（2026-12-16 中午）· 最後嘗試：<b class='num'>"+hkTime()+"</b>（香港時間）· 會自動再試";
+    if(manual)toast("更新失敗，保留快照");
+  }).then(function(){liveBusy=false;});
+}
+$("liveBtn").onclick=function(){refreshQuotes(true);};
+refreshQuotes(false);
+setInterval(function(){refreshQuotes(false);},60000);
+
+</script>
+</body>
+</html>
