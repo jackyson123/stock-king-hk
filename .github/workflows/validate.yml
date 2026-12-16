@@ -1,0 +1,27 @@
+name: Validate
+
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required files
+        run: |
+          test -s index.html
+          test -s README.md
+          grep -qi '<html' index.html
+          grep -qi '</html>' index.html
+          echo "index.html size: $(wc -c < index.html) bytes"
+      - name: Check GitHub Pages
+        run: |
+          curl -fsSI --retry 3 --retry-delay 10 https://jackyson123.github.io/stock-king-hk/ || echo "::warning::GitHub Pages not reachable yet"
