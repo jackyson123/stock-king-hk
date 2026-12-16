@@ -157,7 +157,7 @@ small.note{color:var(--mut);line-height:1.7;display:block;margin-top:8px}
   <section id="tab-sim" hidden>
     <h2>💼 模擬倉</h2>
     <div id="simOut"></div>
-    <small class="note">用快照價買賣，唔使真錢。因為股價係固定快照，持倉盈虧唔會自己郁；重開頁面資料會保留（localStorage）。</small>
+    <small class="note">用約15分鐘延遲價模擬買賣，唔使真錢。股價每分鐘自動更新，持倉盈虧會跟住郁；重開頁面資料會保留（localStorage）。</small>
   </section>
 
   <section id="tab-alerts" hidden>
@@ -321,18 +321,17 @@ small.note{color:var(--mut);line-height:1.7;display:block;margin-top:8px}
       <small class="note">例子預設用騰訊附近價位示範。港股期權每張合約股數跟正股每手股數；美股期權一張通常 100 股。呢度只計到期盈虧，唔計時間值同波幅變化，純教學，唔係投資建議。</small>
     </div>
 
-    <h2>🐙 GitHub 自動更新計劃（未連接）</h2>
+    <h2>🐙 GitHub（已連接）</h2>
     <div class="panel">
-      <p style="margin:4px 0"><b>而家狀態：頁面已接入免費延遲行情（約15分鐘延遲）自動更新個股／ETF 股價，但未連 GitHub</b>，新聞、日曆同歷史數據仍係快照。要用盡 GitHub 功能，可以咁做：</p>
+      <p style="margin:4px 0"><b>而家狀態：已上 GitHub + Vercel。</b>個股／ETF 股價由頁面每分鐘抓約15分鐘延遲行情；指數、新聞、日曆、北水同沽空係標明日期嘅快照。</p>
       <ol class="steps">
-        <li><b>開 repo</b>：將呢個 HTML 放上 GitHub（例如 <span class="num">stock-god-hk</span>），免費。</li>
-        <li><b>GitHub Actions 定時抓數據</b>：每個交易日收市後（港股 16:30、美股翌日清晨）自動跑 script 抓股價，更新頁面數據再 commit。</li>
-        <li><b>GitHub Pages 免費上線</b>：push 完自動部署，任何人開 link 就睇到最新版；亦可接 Vercel。</li>
-        <li><b>Issues 收意見</b>：用家可以開 Issue 報錯／提議加股票；<b>版本記錄</b>每一次更新都查得返。</li>
-        <li><b>進階</b>：Actions 計埋評分、北水、沽空，生成每日摘要；有 API key 嘅數據源放 GitHub Secrets，唔好寫入 code。</li>
+        <li><b>開源碼</b>：<a href="https://github.com/jackyson123/stock-king-hk" target="_blank" rel="noopener">github.com/jackyson123/stock-king-hk</a></li>
+        <li><b>正式版</b>：<a href="https://stock-king-hk.vercel.app/" target="_blank" rel="noopener">stock-king-hk.vercel.app</a>；後備：<a href="https://jackyson123.github.io/stock-king-hk/" target="_blank" rel="noopener">GitHub Pages</a></li>
+        <li><b>GitHub Actions</b>：每日 09:00（香港時間）自動驗證網站，唔係更新股價；股價延遲約15分鐘，頁面每分鐘抓一次。</li>
+        <li><b>Issues</b>：<a href="https://github.com/jackyson123/stock-king-hk/issues/1" target="_blank" rel="noopener">上線追蹤清單</a>，可以報錯／提議加股票；每次更新都有版本記錄。</li>
       </ol>
-      <div class="acts"><button id="copyPlan">📋 複製呢個計劃</button></div>
-      <small class="note">要正式開 repo 同 Actions，需要你點頭先做，唔會喺未批准下公開任何嘢。</small>
+      <div class="acts"><button id="copyPlan">📋 複製連結</button></div>
+      <small class="note">唔好用延遲價落盤；預測只係技術指標評分，唔係投資建議。</small>
     </div>
   </section>
 </div>
@@ -495,8 +494,8 @@ function openDetail(code,keep){
    +'<div class="bar-row" style="grid-template-columns:86px 1fr"><span>回報表現</span><span>'+rets.map(function(r){return r[0]+' <b class="num '+cls(r[1])+'">'+pct(r[1])+'</b>';}).join(" · ")+'</span></div></div>'
    +'<div class="panel"><h3>🔔 價格提示</h3><div class="rowline"><select id="alDir"><option value="above">升穿</option><option value="below">跌穿</option></select>'
    +'<input type="number" id="alPrice" step="0.01" min="0" value="'+fmt(s.price,2)+'" aria-label="提示價"><button id="alAdd">加提示</button></div>'
-   +'<small class="note">現價 $'+fmt(s.price,2)+'（快照）。提示會保存，喺「價格提示」頁睇有冇觸發。</small></div>'
-   +'<div class="panel"><h3>💼 模擬買賣（快照價 $'+fmt(s.price,2)+'）</h3>'
+   +'<small class="note">現價 $'+fmt(s.price,2)+'（約15分鐘延遲，更新失敗時顯示快照）。提示會保存，喺「價格提示」頁睇有冇觸發。</small></div>'
+   +'<div class="panel"><h3>💼 模擬買賣（約15分鐘延遲價 $'+fmt(s.price,2)+'）</h3>'
    +'<div class="rowline"><input type="number" id="simAmt" min="0" step="1000" value="10000" aria-label="金額"> 元'
    +'<button id="buyBtn">買入</button><button id="sellBtn">賣出</button></div>'
    +'<div id="simInfo" style="color:var(--mut)"></div></div>';
@@ -542,7 +541,7 @@ $("overlay").addEventListener("click",function(e){if(e.target===this)closeDetail
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDetail();});
 function speak(s){
   try{
-    var u=new SpeechSynthesisUtterance(s.name+"，編號"+s.code.split("").join(" ")+"，現價"+s.price+"蚊，今日"+(s.chg>0?"升":s.chg<0?"跌":"冇升跌")+Math.abs(s.chg).toFixed(2)+"個巴仙。呢個係"+ASOF+"嘅快照價，唔係即時價。");
+    var u=new SpeechSynthesisUtterance(s.name+"，編號"+s.code.split("").join(" ")+"，現價"+s.price+"蚊，今日"+(s.chg>0?"升":s.chg<0?"跌":"冇升跌")+Math.abs(s.chg).toFixed(2)+"個巴仙。呢個係約15分鐘延遲價，唔係即時價。");
     u.lang="zh-HK";u.rate=0.95;
     var vs=speechSynthesis.getVoices().filter(function(v){return /zh[-_]HK|yue|Cantonese/i.test(v.lang+v.name);});
     if(vs.length)u.voice=vs[0];
@@ -609,7 +608,7 @@ function renderSim(){
 /* ---- 提示 ---- */
 function renderAlerts(){
   if(!store.alerts.length){$("alertOut").innerHTML='<div class="empty">未有價格提示。<br>去股票詳情頁，set「升穿／跌穿」某個價就會加到呢度。</div>';return;}
-  $("alertOut").innerHTML='<div style="overflow-x:auto"><table><tr><th>股票</th><th>提示</th><th>快照價</th><th>狀態</th><th></th></tr>'
+  $("alertOut").innerHTML='<div style="overflow-x:auto"><table><tr><th>股票</th><th>提示</th><th>延遲價</th><th>狀態</th><th></th></tr>'
    +store.alerts.map(function(a,i){
      var s=byCode(a.code);if(!s)return"";
      var hit=a.dir==="above"?s.price>=a.price:s.price<=a.price;
@@ -701,8 +700,8 @@ function renderOpt(){
 ["optType","optStrike","optPrem","optSpot"].forEach(function(id){$(id).addEventListener("input",renderOpt);$(id).addEventListener("change",renderOpt);});
 renderOpt();
 $("copyPlan").onclick=function(){
-  var t="股票神器 GitHub 自動更新計劃：1) 開 repo 放 HTML；2) GitHub Actions 每個交易日收市後抓港股/美股數據更新頁面；3) GitHub Pages 免費部署（或接 Vercel）；4) Issues 收意見、保留版本記錄；5) API key 放 GitHub Secrets。";
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast("📋 已複製計劃");},function(){toast(t);});}
+  var t="股票神器：https://stock-king-hk.vercel.app/ 開源碼：https://github.com/jackyson123/stock-king-hk";
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast("📋 已複製連結");},function(){toast(t);});}
   else toast(t);
 };
 renderHot();renderList();renderFav();renderCompare();renderSim();renderAlerts();
