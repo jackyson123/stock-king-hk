@@ -87,7 +87,16 @@ small.note{color:var(--mut);line-height:1.7;display:block;margin-top:8px}
 .opt-grid input,.opt-grid select{width:100%;margin-top:4px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px}
 .steps{line-height:1.9;padding-left:22px}
 .tag{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px}
-@media(max-width:560px){.hsi .big{font-size:34px}th,td{padding:8px 7px;font-size:13px}}
+.tgl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tgl button{border-radius:999px;padding:6px 16px;min-height:38px}
+.tgl button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.kread{font-size:13px;color:var(--mut);line-height:1.7;min-height:44px}
+.kread b{color:var(--ink)}
+.alloc{display:grid;grid-template-columns:110px 1fr 64px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.fgrid label{font-size:13px;color:var(--mut);display:block}
+.fgrid input,.fgrid select{width:100%;margin-top:4px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px}
+@media(max-width:560px){.hsi .big{font-size:34px}th,td{padding:8px 7px;font-size:13px}.alloc{grid-template-columns:86px 1fr 54px}}
 </style>
 </head>
 <body>
@@ -112,6 +121,7 @@ small.note{color:var(--mut);line-height:1.7;display:block;margin-top:8px}
     <button data-tab="alerts">🔔 價格提示</button>
     <button data-tab="us">🌎 美股·ETF</button>
     <button data-tab="cal">🗓️ 財報股息日曆</button>
+    <button data-tab="pro">🧪 選股·回測·組合</button>
     <button data-tab="more">🧭 熱力圖·北水·期權</button>
   </nav>
 
@@ -151,9 +161,10 @@ small.note{color:var(--mut);line-height:1.7;display:block;margin-top:8px}
   </section>
 
   <section id="tab-alerts" hidden>
-    <h2>🔔 價格提示</h2>
+    <h2>🔔 價格警報</h2>
+    <div class="acts"><button id="notifBtn">🔔 開啟瀏覽器通知</button><button id="alertCsvBtn">⬇️ 匯出警報 CSV</button></div>
     <div id="alertOut"></div>
-    <small class="note">提示會同快照價對照，話你知而家係咪已觸發。去股票詳情頁可以加新提示；資料永久保存喺呢部機。</small>
+    <small class="note">警報會跟住每分鐘更新嘅約15分鐘延遲股價自動檢查；觸發嗰陣會彈提示，開咗瀏覽器通知仲會收到系統通知（頁面要開住先收到）。去股票詳情頁可以加新警報；資料永久保存喺呢部機。</small>
   </section>
 
   <section id="tab-us" hidden>
@@ -199,6 +210,71 @@ small.note{color:var(--mut);line-height:1.7;display:block;margin-top:8px}
       <tr><td>1月26日</td><td style="text-align:left">交通銀行（03328）</td><td style="text-align:left">中期息每股人民幣 0.168 元派送日（12月3日已除淨）</td></tr>
     </table></div>
     <small class="note">除淨日當日或之後買入就冇息收；除淨後股價通常會扣返股息金額，唔係「免費錢」。來源：<a href="https://invest.hket.com/article/4235388/%E9%A6%99%E6%B8%AF%E8%82%A1%E7%A5%A8%E4%B8%8A%E5%B8%8E%E5%82%B3%E5%82%99%E5%BF%98%EF%BC%88%E4%BB%A5%E9%99%A4%E6%B7%A8%E6%97%A5%E6%8E%92%E5%BA%8F%EF%BC%89?mtc=80023" target="_blank" rel="noopener">HKET 上市過戶備忘</a></small>
+  </section>
+
+  <section id="tab-pro" hidden>
+    <h2>⬇️ CSV 匯出</h2>
+    <div class="panel">
+      <div class="acts" style="margin:0">
+        <button id="csvAll">全部股票 CSV</button>
+        <button id="csvFav">收藏 CSV</button>
+        <button id="csvSim">模擬倉 CSV</button>
+        <button id="csvAlert2">警報 CSV</button>
+      </div>
+      <small class="note">匯出嗰陣嘅股價（約15分鐘延遲更新後嘅最新值），用 Excel 開中文唔會亂碼。個股 K 線數據可以喺股票詳情頁匯出。</small>
+    </div>
+
+    <h2>🔎 選股器（20 隻入面篩）</h2>
+    <div class="panel">
+      <div class="tgl" id="presetRow">
+        <button data-preset="div">💰 高息穩陣</button>
+        <button data-preset="value">🏷️ 低估值</button>
+        <button data-preset="strong">🚀 強勢股</button>
+        <button data-preset="rebound">🪃 跌多反彈</button>
+        <button data-preset="clear">清除條件</button>
+      </div>
+      <div class="fgrid">
+        <div><label>行業</label><select id="scSector"><option value="">全部行業</option></select></div>
+        <div><label>PE 上限（倍）</label><input type="number" id="scPe" min="0" step="1" placeholder="不限"></div>
+        <div><label>股息率下限（%）</label><input type="number" id="scDiv" min="0" step="0.5" placeholder="不限"></div>
+        <div><label>神器評分下限</label><input type="number" id="scScore" min="0" max="100" step="5" placeholder="不限"></div>
+        <div><label>今日升跌下限（%）</label><input type="number" id="scChg" step="0.5" placeholder="不限"></div>
+        <div><label>1個月回報上限（%）</label><input type="number" id="scR1m" step="1" placeholder="不限"></div>
+        <div><label>排序</label><select id="scSort">
+          <option value="score">評分高至低</option><option value="div">股息高至低</option>
+          <option value="pe">PE 低至高</option><option value="chg">今日升幅大至細</option>
+        </select></div>
+      </div>
+      <div id="scOut"></div>
+      <div class="acts"><button id="csvScreen">⬇️ 匯出選股結果 CSV</button></div>
+      <small class="note">篩選只係幫你收窄範圍，唔係買入建議；PE／股息有啲股票來源冇俾（顯示 —），嗰啲會俾相關條件篩走。</small>
+    </div>
+
+    <h2>⏪ 策略回測（歷史 K 線）</h2>
+    <div class="panel">
+      <div class="fgrid">
+        <div><label>股票</label><select id="btStock"></select></div>
+        <div><label>策略</label><select id="btStrat">
+          <option value="ma">MA 金叉買入／死叉賣出</option>
+          <option value="rsi">RSI 超賣買入／超買賣出</option>
+          <option value="hold">買入持有（對照）</option>
+        </select></div>
+        <div><label>快線 MA（日）</label><input type="number" id="btFast" value="10" min="2" max="60"></div>
+        <div><label>慢線 MA（日）</label><input type="number" id="btSlow" value="30" min="5" max="120"></div>
+        <div><label>起始資金（$）</label><input type="number" id="btCap" value="100000" min="1000" step="10000"></div>
+      </div>
+      <div class="acts"><button id="btRun">▶️ 開始回測（約3年日K）</button></div>
+      <div id="btOut"><small class="note">用東方財富延遲行情嘅歷史日K（前復權）計，訊號喺收市價執行，未計手續費、印花稅同滑價。過去表現唔代表將來，唔係投資建議。</small></div>
+    </div>
+
+    <h2>🧺 組合分析</h2>
+    <div class="panel">
+      <div class="tgl" id="pfRow">
+        <button data-pf="sim" class="on">💼 模擬倉持倉</button>
+        <button data-pf="fav">⭐ 收藏等權組合</button>
+      </div>
+      <div id="pfOut"></div>
+    </div>
   </section>
 
   <section id="tab-more" hidden>
@@ -400,6 +476,12 @@ function openDetail(code,keep){
    +'<div class="num" style="font-size:38px;font-weight:700">$'+fmt(s.price,2)+' <span class="'+cls(s.chg)+'" style="font-size:20px">'+arrow(s.chg)+' '+pct(s.chg)+'</span></div>'
    +'<div class="acts"><button id="favBtn">'+(fav?"★ 已收藏":"☆ 收藏")+'</button><button id="speakBtn">🔊 粵語讀價</button><button id="cmpBtn">⚖️ 加入對比</button></div>'
    +'<div class="panel"><h3>📈 走勢圖</h3>'+bigChart(s)+'</div>'
+   +'<div class="panel"><h3>🕯️ K 線圖 · MA / MACD / RSI</h3>'
+   +'<div class="tgl" id="kPeriod"><button data-klt="101" class="on">日K</button><button data-klt="102">週K</button><button data-klt="103">月K</button></div>'
+   +'<div class="tgl" id="kTgl"><button data-kt="ma" class="on">MA 均線</button><button data-kt="macd" class="on">MACD</button><button data-kt="rsi" class="on">RSI</button></div>'
+   +'<div class="kread" id="kRead">載入緊 K 線數據…</div><div id="kChart"></div>'
+   +'<div class="acts"><button id="kCsv">⬇️ 匯出 K 線 CSV</button></div>'
+   +'<small class="note">K 線嚟自東方財富延遲行情（前復權，約15分鐘延遲）；紅升綠跌。撳／移去蠟燭上面睇嗰日開高低收。MA5/10/20/60、MACD(12,26,9)、RSI(14) 即時計出，指標只作參考，唔係投資建議。</small></div>'
    +'<div class="statgrid">'
    +stat("昨收","$"+fmt(s.prev,2))+stat("市盈率 PE",s.pe?fmt(s.pe,1)+" 倍":"—")+stat("股息率",s.div?fmt(s.div,2)+"%":"—")
    +stat("每股盈利 EPS",s.eps!==null?fmt(s.eps,2):"—")+stat("Beta 波動",s.beta!==null?fmt(s.beta,2):"—")
@@ -420,6 +502,7 @@ function openDetail(code,keep){
    +'<div id="simInfo" style="color:var(--mut)"></div></div>';
   $("overlay").classList.add("open");
   if(!keep)$("sheet").scrollTop=0;
+  initKline(s);
   $("closeBtn").onclick=closeDetail;
   $("favBtn").onclick=function(){toggleFav(code);};
   $("speakBtn").onclick=function(){speak(s);};
@@ -532,7 +615,7 @@ function renderAlerts(){
      var hit=a.dir==="above"?s.price>=a.price:s.price<=a.price;
      return '<tr><td><a href="#" data-open="'+a.code+'" style="color:var(--acc);font-weight:700;text-decoration:none">'+s.name+'</a></td>'
       +'<td class="num">'+(a.dir==="above"?"升穿":"跌穿")+' $'+fmt(a.price,2)+'</td><td class="num">$'+fmt(s.price,2)+'</td>'
-      +'<td>'+(hit?'<b class="up">🔔 已觸發</b>':'<span style="color:var(--mut)">未觸發</span>')+'</td>'
+      +'<td>'+(hit?'<b class="up">🔔 已觸發</b>'+(a.hitAt?'<br><span class="num" style="color:var(--mut);font-size:12px">'+a.hitAt+'</span>':""):'<span style="color:var(--mut)">未觸發</span>')+'</td>'
       +'<td><button data-del="'+i+'" aria-label="刪除提示">✕</button></td></tr>';
    }).join("")+'</table></div>';
   bindCards($("alertOut"));
@@ -542,8 +625,8 @@ function renderAlerts(){
 /* ---- tabs / init ---- */
 function switchTab(t){
   document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===t);});
-  ["market","fav","compare","sim","alerts","us","cal","more"].forEach(function(x){$("tab-"+x).hidden=x!==t;});
-  if(t==="fav")renderFav();if(t==="compare")renderCompare();if(t==="sim")renderSim();if(t==="alerts")renderAlerts();
+  ["market","fav","compare","sim","alerts","us","cal","pro","more"].forEach(function(x){$("tab-"+x).hidden=x!==t;});
+  if(t==="fav")renderFav();if(t==="compare")renderCompare();if(t==="sim")renderSim();if(t==="alerts")renderAlerts();if(t==="pro")renderPro();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){switchTab(b.getAttribute("data-tab"));};});
@@ -624,6 +707,366 @@ $("copyPlan").onclick=function(){
 };
 renderHot();renderList();renderFav();renderCompare();renderSim();renderAlerts();
 
+/* ---- 進階工具：K線/MA/MACD/RSI、選股器、回測、組合分析、警報通知、CSV ---- */
+function downloadCSV(name,rows){
+  var csv="\ufeff"+rows.map(function(r){return r.map(function(c){
+    var v=(c===null||c===undefined)?"":String(c);
+    return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+  }).join(",");}).join("\r\n");
+  var blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=name+"-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  toast("⬇️ 已匯出 "+name+" CSV");
+}
+function stockRows(list){
+  var rows=[["編號","名稱","行業","現價","今日升跌%","昨收","PE","股息率%","EPS","Beta","52週高","52週低","5日%","1個月%","6個月%","今年至今%","1年%","神器評分"]];
+  list.forEach(function(s){rows.push([s.code,s.name,s.sector,s.price,s.chg,s.prev,s.pe,s.div,s.eps,s.beta,s.hi,s.lo,s.r5,s.r1m,s.r6m,s.rytd,s.r1y,scoreParts(s).total]);});
+  return rows;
+}
+function simRows(){
+  var rows=[["編號","名稱","股數","平均成本","現價","市值","盈虧"]],total=store.cash;
+  Object.keys(store.hold).forEach(function(c){var s=byCode(c),h=store.hold[c];if(!s)return;
+    var v=h.shares*s.price;total+=v;
+    rows.push([c,s.name,+h.shares.toFixed(4),+h.cost.toFixed(2),s.price,+v.toFixed(0),+(v-h.shares*h.cost).toFixed(0)]);});
+  rows.push(["","現金","","","",+store.cash.toFixed(0),""]);
+  rows.push(["","總資產","","","",+total.toFixed(0),+(total-100000).toFixed(0)]);
+  return rows;
+}
+function alertRows(){
+  var rows=[["編號","名稱","條件","提示價","現價","狀態","觸發時間"]];
+  store.alerts.forEach(function(a){var s=byCode(a.code);if(!s)return;
+    var hit=a.dir==="above"?s.price>=a.price:s.price<=a.price;
+    rows.push([a.code,s.name,a.dir==="above"?"升穿":"跌穿",a.price,s.price,hit?"已觸發":"未觸發",a.hitAt||""]);});
+  return rows;
+}
+$("csvAll").onclick=function(){downloadCSV("股票神器-全部股票",stockRows(S));};
+$("csvFav").onclick=function(){
+  var list=store.favs.map(byCode).filter(Boolean);
+  if(!list.length)return toast("未有收藏，冇嘢匯出");
+  downloadCSV("股票神器-收藏",stockRows(list));};
+$("csvSim").onclick=function(){downloadCSV("股票神器-模擬倉",simRows());};
+$("csvAlert2").onclick=function(){downloadCSV("股票神器-警報",alertRows());};
+$("alertCsvBtn").onclick=function(){downloadCSV("股票神器-警報",alertRows());};
+
+/* 技術指標 */
+function maArr(a,n){var out=[],sum=0;for(var i=0;i<a.length;i++){sum+=a[i];if(i>=n)sum-=a[i-n];out.push(i>=n-1?sum/n:null);}return out;}
+function emaArr(a,n){var k=2/(n+1),out=[],e=null;for(var i=0;i<a.length;i++){e=(e===null)?a[i]:a[i]*k+e*(1-k);out.push(e);}return out;}
+function macdArr(closes){
+  var e12=emaArr(closes,12),e26=emaArr(closes,26),dif=closes.map(function(_,i){return e12[i]-e26[i];});
+  var dea=emaArr(dif,9),hist=dif.map(function(v,i){return (v-dea[i])*2;});
+  return{dif:dif,dea:dea,hist:hist};
+}
+function rsiArr(closes,n){
+  n=n||14;var out=new Array(closes.length).fill(null);if(closes.length<=n)return out;
+  var gain=0,loss=0,i,d;
+  for(i=1;i<=n;i++){d=closes[i]-closes[i-1];if(d>0)gain+=d;else loss-=d;}
+  gain/=n;loss/=n;out[n]=loss===0?100:100-100/(1+gain/loss);
+  for(i=n+1;i<closes.length;i++){d=closes[i]-closes[i-1];
+    gain=(gain*(n-1)+Math.max(d,0))/n;loss=(loss*(n-1)+Math.max(-d,0))/n;
+    out[i]=loss===0?100:100-100/(1+gain/loss);}
+  return out;
+}
+/* K線數據（東方財富延遲行情，前復權） */
+var kCache={};
+function fetchKline(code,klt,lmt){
+  var key=code+"-"+klt+"-"+lmt;
+  if(kCache[key])return Promise.resolve(kCache[key]);
+  var url="https://push2delay.eastmoney.com/api/qt/stock/kline/get?secid=116."+code
+    +"&klt="+klt+"&fqt=1&lmt="+lmt+"&end=20500101&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58";
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort();},10000):null;
+  return fetch(url,ctrl?{signal:ctrl.signal}:{}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
+  }).then(function(j){
+    if(timer)clearTimeout(timer);
+    var lines=j&&j.data&&j.data.klines;
+    if(!lines||!lines.length)throw new Error("no kline");
+    var bars=lines.map(function(L){var p=L.split(",");
+      return{date:p[0],open:+p[1],close:+p[2],high:+p[3],low:+p[4],vol:+p[5]};})
+      .filter(function(b){return b.close>0;});
+    if(bars.length<5)throw new Error("short kline");
+    kCache[key]=bars;return bars;
+  }).catch(function(e){if(timer)clearTimeout(timer);throw e;});
+}
+var kState={code:null,klt:101,ma:true,macd:true,rsi:true,data:null,ind:null};
+function initKline(s){
+  kState={code:s.code,klt:101,ma:true,macd:true,rsi:true,data:null,ind:null};
+  $("kPeriod").querySelectorAll("button").forEach(function(b){b.onclick=function(){
+    $("kPeriod").querySelectorAll("button").forEach(function(x){x.classList.remove("on");});
+    b.classList.add("on");kState.klt=+b.getAttribute("data-klt");loadKline();};});
+  $("kTgl").querySelectorAll("button").forEach(function(b){b.onclick=function(){
+    var k=b.getAttribute("data-kt");kState[k]=!kState[k];b.classList.toggle("on",kState[k]);
+    if(kState.data)renderKline();};});
+  $("kCsv").onclick=function(){
+    if(!kState.data)return toast("K 線未載入好");
+    var rows=[["日期","開市","最高","最低","收市","成交量","MA5","MA10","MA20","MA60","DIF","DEA","MACD","RSI14"]];
+    kState.data.forEach(function(b,i){var m=kState.ind;
+      rows.push([b.date,b.open,b.high,b.low,b.close,b.vol,
+        m.ma5[i]&&+m.ma5[i].toFixed(3),m.ma10[i]&&+m.ma10[i].toFixed(3),m.ma20[i]&&+m.ma20[i].toFixed(3),m.ma60[i]&&+m.ma60[i].toFixed(3),
+        +m.macd.dif[i].toFixed(4),+m.macd.dea[i].toFixed(4),+m.macd.hist[i].toFixed(4),m.rsi[i]&&+m.rsi[i].toFixed(1)]);});
+    downloadCSV("股票神器-K線-"+kState.code,rows);};
+  loadKline();
+}
+function loadKline(){
+  var code=kState.code;
+  if($("kRead"))$("kRead").textContent="載入緊 K 線數據…";
+  if($("kChart"))$("kChart").innerHTML="";
+  fetchKline(code,kState.klt,320).then(function(bars){
+    if(kState.code!==code||!$("kChart"))return;
+    kState.data=bars;renderKline();
+  }).catch(function(){
+    if(kState.code!==code||!$("kChart"))return;
+    $("kRead").innerHTML="⚠️ 而家連唔到延遲行情源，K 線載入唔到（上面走勢圖照睇得）。";
+    $("kChart").innerHTML='<div class="acts"><button id="kRetry">🔄 再試一次</button></div>';
+    $("kRetry").onclick=loadKline;
+  });
+}
+function kReadout(i){
+  var bars=kState.data,b=bars[i],m=kState.ind;
+  var chg=i>0?(b.close/bars[i-1].close-1)*100:0;
+  function f(v,d){return v===null||v===undefined?"—":fmt(v,d===undefined?2:d);}
+  $("kRead").innerHTML="<b>"+b.date+"</b> 開 <b class='num'>"+f(b.open)+"</b> 高 <b class='num'>"+f(b.high)
+    +"</b> 低 <b class='num'>"+f(b.low)+"</b> 收 <b class='num'>"+f(b.close)+"</b> <span class='"+cls(chg)+" num' style='font-weight:700'>"+pct(chg)+"</span>"
+    +" 量 <span class='num'>"+fmt(b.vol,0)+"</span><br>"
+    +"MA5 <span class='num'>"+f(m.ma5[i])+"</span> · MA10 <span class='num'>"+f(m.ma10[i])+"</span> · MA20 <span class='num'>"+f(m.ma20[i])+"</span> · MA60 <span class='num'>"+f(m.ma60[i])+"</span>"
+    +" · DIF <span class='num'>"+f(m.macd.dif[i],3)+"</span> DEA <span class='num'>"+f(m.macd.dea[i],3)+"</span> MACD <span class='num'>"+f(m.macd.hist[i],3)+"</span>"
+    +" · RSI <span class='num'>"+f(m.rsi[i],1)+"</span>";
+}
+function renderKline(){
+  var bars=kState.data,closes=bars.map(function(b){return b.close;});
+  var ind={ma5:maArr(closes,5),ma10:maArr(closes,10),ma20:maArr(closes,20),ma60:maArr(closes,60),
+    macd:macdArr(closes),rsi:rsiArr(closes,14)};
+  kState.ind=ind;
+  var vis=Math.min(90,bars.length),off=bars.length-vis;
+  var W=680,padL=6,padR=54,plotW=W-padL-padR,step=plotW/vis,bw=Math.max(2,step*0.62);
+  function X(i){return padL+step*(i-off+0.5);}
+  var mn=Infinity,mx=-Infinity,vmax=0,i,b;
+  for(i=off;i<bars.length;i++){b=bars[i];mn=Math.min(mn,b.low);mx=Math.max(mx,b.high);vmax=Math.max(vmax,b.vol);
+    if(kState.ma)["ma5","ma10","ma20","ma60"].forEach(function(k){var v=ind[k][i];if(v){mn=Math.min(mn,v);mx=Math.max(mx,v);}});}
+  var pad=(mx-mn)*0.06||1;mn-=pad;mx+=pad;
+  var pH=236,vH=38,mH=kState.macd?82:0,rH=kState.rsi?82:0,gap=16;
+  var yP=8,yV=yP+pH+gap,yM=yV+vH+gap,yR=yM+(kState.macd?mH+gap:0);
+  var H=yR+(kState.rsi?rH:0)+22;
+  function YP(v){return yP+(mx-v)/(mx-mn)*pH;}
+  var out=[];
+  out.push('<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img" aria-label="K線圖">');
+  [mx,(mx+mn)/2,mn].forEach(function(v){
+    out.push('<line x1="'+padL+'" y1="'+YP(v)+'" x2="'+(W-padR)+'" y2="'+YP(v)+'" stroke="var(--line)" stroke-dasharray="3 4"/>'
+      +'<text x="'+(W-padR+5)+'" y="'+(YP(v)+4)+'" font-size="11.5" fill="var(--mut)">'+fmt(v,v<10?2:0)+'</text>');});
+  for(i=off;i<bars.length;i++){b=bars[i];var up=b.close>=b.open,col=up?"#d92d20":"#07864a",x=X(i);
+    out.push('<line x1="'+x+'" y1="'+YP(b.high)+'" x2="'+x+'" y2="'+YP(b.low)+'" stroke="'+col+'" stroke-width="1.3"/>'
+      +'<rect x="'+(x-bw/2)+'" y="'+YP(Math.max(b.open,b.close))+'" width="'+bw+'" height="'+Math.max(1.4,Math.abs(YP(b.open)-YP(b.close)))+'" fill="'+col+'"/>'
+      +'<rect x="'+(x-bw/2)+'" y="'+(yV+vH-(vmax?b.vol/vmax*vH:0))+'" width="'+bw+'" height="'+(vmax?b.vol/vmax*vH:0)+'" fill="'+col+'" opacity="0.5"/>');}
+  if(kState.ma){
+    var maCols={ma5:"#e07b24",ma10:"#0b5cad",ma20:"#8e44ad",ma60:"#b7791f"};
+    Object.keys(maCols).forEach(function(k){
+      var pts=[];for(var j=off;j<bars.length;j++){if(ind[k][j])pts.push(X(j).toFixed(1)+","+YP(ind[k][j]).toFixed(1));}
+      if(pts.length>1)out.push('<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+maCols[k]+'" stroke-width="1.6"/>');});
+    out.push('<text x="'+padL+'" y="'+(yP+12)+'" font-size="12" font-weight="700"><tspan fill="#e07b24">MA5 </tspan><tspan fill="#0b5cad">MA10 </tspan><tspan fill="#8e44ad">MA20 </tspan><tspan fill="#b7791f">MA60</tspan></text>');
+  }
+  out.push('<text x="'+padL+'" y="'+(yV+11)+'" font-size="11.5" fill="var(--mut)">成交量</text>');
+  if(kState.macd){
+    var mm=0;for(i=off;i<bars.length;i++)mm=Math.max(mm,Math.abs(ind.macd.dif[i]),Math.abs(ind.macd.dea[i]),Math.abs(ind.macd.hist[i]));
+    mm=mm||1;function YM(v){return yM+mH/2-v/mm*(mH/2-4);}
+    out.push('<line x1="'+padL+'" y1="'+YM(0)+'" x2="'+(W-padR)+'" y2="'+YM(0)+'" stroke="var(--line)"/>'
+      +'<text x="'+padL+'" y="'+(yM+11)+'" font-size="11.5" fill="var(--mut)">MACD</text>');
+    for(i=off;i<bars.length;i++){var hv=ind.macd.hist[i];
+      out.push('<rect x="'+(X(i)-bw/2)+'" y="'+Math.min(YM(0),YM(hv))+'" width="'+bw+'" height="'+Math.max(1,Math.abs(YM(hv)-YM(0)))+'" fill="'+(hv>=0?"#d92d20":"#07864a")+'" opacity="0.65"/>');}
+    [["dif","#0b5cad"],["dea","#e07b24"]].forEach(function(pair){
+      var pts=[];for(var j=off;j<bars.length;j++)pts.push(X(j).toFixed(1)+","+YM(ind.macd[pair[0]][j]).toFixed(1));
+      out.push('<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+pair[1]+'" stroke-width="1.6"/>');});
+  }
+  if(kState.rsi){
+    function YR(v){return yR+(100-v)/100*rH;}
+    [70,30].forEach(function(v){out.push('<line x1="'+padL+'" y1="'+YR(v)+'" x2="'+(W-padR)+'" y2="'+YR(v)+'" stroke="var(--line)" stroke-dasharray="4 4"/>'
+      +'<text x="'+(W-padR+5)+'" y="'+(YR(v)+4)+'" font-size="11.5" fill="var(--mut)">'+v+'</text>');});
+    out.push('<text x="'+padL+'" y="'+(yR+11)+'" font-size="11.5" fill="var(--mut)">RSI(14) · 70超買 30超賣</text>');
+    var rp=[];for(i=off;i<bars.length;i++){if(ind.rsi[i]!==null)rp.push(X(i).toFixed(1)+","+YR(ind.rsi[i]).toFixed(1));}
+    if(rp.length>1)out.push('<polyline points="'+rp.join(" ")+'" fill="none" stroke="#8e44ad" stroke-width="1.8"/>');
+  }
+  out.push('<text x="'+padL+'" y="'+(H-6)+'" font-size="11.5" fill="var(--mut)">'+bars[off].date+'</text>'
+    +'<text x="'+(W-padR)+'" y="'+(H-6)+'" text-anchor="end" font-size="11.5" fill="var(--mut)">'+bars[bars.length-1].date+'（近'+vis+'支）</text>');
+  for(i=off;i<bars.length;i++)
+    out.push('<rect data-ki="'+i+'" x="'+(padL+step*(i-off))+'" y="0" width="'+step+'" height="'+(H-18)+'" fill="transparent"/>');
+  out.push('</svg>');
+  $("kChart").innerHTML=out.join("");
+  $("kChart").querySelectorAll("[data-ki]").forEach(function(r){
+    var idx=+r.getAttribute("data-ki");
+    r.addEventListener("mouseenter",function(){kReadout(idx);});
+    r.addEventListener("click",function(){kReadout(idx);});});
+  kReadout(bars.length-1);
+}
+
+/* 選股器 */
+var scResults=[];
+$("scSector").innerHTML='<option value="">全部行業</option>'+sectors.map(function(x){return '<option>'+x+'</option>';}).join("");
+function renderScreen(){
+  var sec=$("scSector").value,pe=parseFloat($("scPe").value),dv=parseFloat($("scDiv").value),
+      sc=parseFloat($("scScore").value),cg=parseFloat($("scChg").value),r1=parseFloat($("scR1m").value),
+      sort=$("scSort").value;
+  scResults=S.filter(function(s){
+    return(!sec||s.sector===sec)
+      &&(isNaN(pe)||(s.pe!==null&&s.pe<=pe))
+      &&(isNaN(dv)||(s.div!==null&&s.div>=dv))
+      &&(isNaN(sc)||scoreParts(s).total>=sc)
+      &&(isNaN(cg)||s.chg>=cg)
+      &&(isNaN(r1)||s.r1m<=r1);});
+  var key={score:function(s){return -scoreParts(s).total;},div:function(s){return -(s.div||0);},
+    pe:function(s){return s.pe||999;},chg:function(s){return -s.chg;}}[sort];
+  scResults.sort(function(a,b){return key(a)-key(b);});
+  $("scOut").innerHTML=scResults.length
+    ?'<p style="margin:8px 0"><b>篩出 '+scResults.length+' 隻</b>（撳入睇詳情同K線）</p>'
+     +'<div style="overflow-x:auto"><table><tr><th>股票</th><th>現價</th><th>今日</th><th>PE</th><th>股息</th><th>評分</th><th>1個月</th></tr>'
+     +scResults.map(function(s){var t=scoreParts(s).total;
+       return '<tr data-open="'+s.code+'" style="cursor:pointer"><td><b>'+s.name+'</b> <span class="num" style="color:var(--mut)">'+s.code+'</span></td>'
+        +'<td class="num">$'+fmt(s.price,2)+'</td><td class="num '+cls(s.chg)+'">'+pct(s.chg)+'</td>'
+        +'<td class="num">'+(s.pe?fmt(s.pe,1):"—")+'</td><td class="num">'+(s.div?fmt(s.div,2)+"%":"—")+'</td>'
+        +'<td><span class="score" style="background:'+scoreLabel(t)[1]+'">'+t+'</span></td>'
+        +'<td class="num '+cls(s.r1m)+'">'+pct(s.r1m)+'</td></tr>';}).join("")
+     +'</table></div>'
+    :'<div class="empty">冇股票符合呢組條件，試下放寬啲。</div>';
+  bindCards($("scOut"));
+}
+["scSector","scPe","scDiv","scScore","scChg","scR1m","scSort"].forEach(function(id){
+  $(id).addEventListener("input",renderScreen);$(id).addEventListener("change",renderScreen);});
+$("presetRow").querySelectorAll("button").forEach(function(b){b.onclick=function(){
+  var p=b.getAttribute("data-preset");
+  ["scPe","scDiv","scScore","scChg","scR1m"].forEach(function(id){$(id).value="";});
+  $("scSector").value="";
+  if(p==="div"){$("scDiv").value=4;$("scSort").value="div";}
+  if(p==="value"){$("scPe").value=12;$("scSort").value="pe";}
+  if(p==="strong"){$("scScore").value=55;$("scSort").value="score";}
+  if(p==="rebound"){$("scR1m").value=-8;$("scSort").value="score";}
+  renderScreen();};});
+$("csvScreen").onclick=function(){
+  if(!scResults.length)return toast("選股結果係空，冇嘢匯出");
+  downloadCSV("股票神器-選股結果",stockRows(scResults));};
+
+/* 回測 */
+$("btStock").innerHTML=S.map(function(s){return '<option value="'+s.code+'">'+s.name+' '+s.code+'</option>';}).join("");
+$("btRun").onclick=function(){
+  var code=$("btStock").value,strat=$("btStrat").value,s=byCode(code);
+  var fast=Math.max(2,parseInt($("btFast").value)||10),slow=Math.max(fast+1,parseInt($("btSlow").value)||30);
+  var cap=Math.max(1000,parseFloat($("btCap").value)||100000);
+  var btn=$("btRun");btn.disabled=true;btn.textContent="⏳ 載入歷史K線回測緊…";
+  fetchKline(code,101,750).then(function(bars){
+    var closes=bars.map(function(b){return b.close;});
+    var maF=maArr(closes,fast),maS=maArr(closes,slow),rsi=rsiArr(closes,14);
+    var start=strat==="ma"?slow:(strat==="rsi"?15:0);
+    var cash=cap,shares=0,trades=[],open=null,equity=[],bench=[];
+    for(var i=start;i<bars.length;i++){
+      var want=strat==="hold"?1:(strat==="ma"?(maF[i]>maS[i]?1:0):(shares>0?(rsi[i]!==null&&rsi[i]>70?0:1):(rsi[i]!==null&&rsi[i]<30?1:0)));
+      if(want===1&&shares===0&&cash>0){shares=cash/closes[i];cash=0;open={d:bars[i].date,p:closes[i]};}
+      else if(want===0&&shares>0){cash=shares*closes[i];shares=0;
+        if(open)trades.push({bd:open.d,bp:open.p,sd:bars[i].date,sp:closes[i],ret:(closes[i]/open.p-1)*100});open=null;}
+      equity.push(cash+shares*closes[i]);
+      bench.push(cap*closes[i]/closes[start]);
+    }
+    var endEq=equity[equity.length-1],endBench=bench[bench.length-1];
+    var peak=-Infinity,mdd=0;equity.forEach(function(v){peak=Math.max(peak,v);mdd=Math.min(mdd,(v/peak-1)*100);});
+    var wins=trades.filter(function(t){return t.ret>0;}).length;
+    var W=680,H=210,P=36,all=equity.concat(bench),
+        mn=Math.min.apply(null,all),mx=Math.max.apply(null,all),rg=(mx-mn)||1;
+    function line(arr,col){var d=arr.map(function(v,j){
+      return (P+j/(arr.length-1)*(W-2*P)).toFixed(1)+","+(H-28-(v-mn)/rg*(H-52)).toFixed(1);}).join(" ");
+      return '<polyline points="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linejoin="round"/>';}
+    var stratName=strat==="ma"?("MA"+fast+"/"+slow+" 金叉死叉"):(strat==="rsi"?"RSI 超賣超買":"買入持有");
+    $("btOut").innerHTML='<p style="margin:8px 0"><b>'+s.name+' '+code+'</b> · '+stratName+' · '+bars[start].date+' 至 '+bars[bars.length-1].date+'（'+(bars.length-start)+' 個交易日）</p>'
+      +'<div class="statgrid">'
+      +stat("策略期末","$"+fmt(endEq,0))+stat("策略回報",pct((endEq/cap-1)*100))
+      +stat("買入持有回報",pct((endBench/cap-1)*100))+stat("最大回撤",fmt(mdd,1)+"%")
+      +stat("完成交易",trades.length+" 次"+(open?"（另有1倉未平）":""))
+      +stat("勝率",trades.length?fmt(wins/trades.length*100,0)+"%":"—")+'</div>'
+      +'<div><span style="color:#0b5cad;font-weight:900">━ 策略</span> <span style="color:#8a6d1f;font-weight:900">━ 買入持有</span></div>'
+      +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img" aria-label="回測資金曲線">'
+      +line(bench,"#b7791f")+line(equity,"#0b5cad")
+      +'<text x="'+P+'" y="'+(H-8)+'" font-size="12" fill="var(--mut)">'+bars[start].date+'</text>'
+      +'<text x="'+(W-P)+'" y="'+(H-8)+'" text-anchor="end" font-size="12" fill="var(--mut)">'+bars[bars.length-1].date+'</text></svg>'
+      +(trades.length?'<div style="overflow-x:auto"><table><tr><th>買入</th><th>買入價</th><th>賣出</th><th>賣出價</th><th>回報</th></tr>'
+        +trades.slice(-12).reverse().map(function(t){
+          return '<tr><td class="num">'+t.bd+'</td><td class="num">$'+fmt(t.bp,2)+'</td><td class="num">'+t.sd+'</td><td class="num">$'+fmt(t.sp,2)+'</td><td class="num '+cls(t.ret)+'">'+pct(t.ret)+'</td></tr>';}).join("")
+        +'</table></div>':"")
+      +'<small class="note">未計手續費、印花稅（買賣各0.1%）同滑價，實際回報會低啲；訊號以收市價執行。過去表現唔代表將來，唔係投資建議。</small>';
+  }).catch(function(){
+    $("btOut").innerHTML='<div class="empty">⚠️ 載入唔到歷史K線（延遲行情源連唔到），稍後再試。</div>';
+  }).then(function(){btn.disabled=false;btn.textContent="▶️ 開始回測（約3年日K）";});
+};
+
+/* 組合分析 */
+var pfSrc="sim";
+$("pfRow").querySelectorAll("button").forEach(function(b){b.onclick=function(){
+  pfSrc=b.getAttribute("data-pf");
+  $("pfRow").querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});
+  renderPortfolio();};});
+function renderPortfolio(){
+  var items=[];
+  if(pfSrc==="sim"){
+    Object.keys(store.hold).forEach(function(c){var s=byCode(c);if(s)items.push({s:s,value:store.hold[c].shares*s.price});});
+    if(!items.length){$("pfOut").innerHTML='<div class="empty">模擬倉未有持倉。<br>去股票詳情頁買入，或者撳上面「收藏等權組合」分析收藏。</div>';return;}
+  }else{
+    store.favs.map(byCode).filter(Boolean).forEach(function(s){items.push({s:s,value:1});});
+    if(!items.length){$("pfOut").innerHTML='<div class="empty">未有收藏。<br>喺市場頁撳 ☆ 收藏股票，再返嚟分析等權組合。</div>';return;}
+  }
+  var total=items.reduce(function(t,x){return t+x.value;},0);
+  items.forEach(function(x){x.w=x.value/total;});
+  items.sort(function(a,b){return b.w-a.w;});
+  var sectorW={};items.forEach(function(x){sectorW[x.s.sector]=(sectorW[x.s.sector]||0)+x.w;});
+  function wavg(field){var sw=0,sv=0;items.forEach(function(x){var v=x.s[field];
+    if(v!==null&&v!==undefined){sw+=x.w;sv+=x.w*v;}});return sw?sv/sw:null;}
+  var hhi=items.reduce(function(t,x){return t+x.w*x.w;},0);
+  var top=items[0],topSector=Object.keys(sectorW).sort(function(a,b){return sectorW[b]-sectorW[a];})[0];
+  var wScore=items.reduce(function(t,x){return t+x.w*scoreParts(x.s).total;},0);
+  var cols=["#0b5cad","#d92d20","#07864a","#e07b24","#8e44ad","#b7791f","#12808a","#c2185b"];
+  function bar(label,w,i){return '<div class="alloc"><span>'+label+'</span><div class="track"><div class="fill" style="width:'+(w*100)+'%;background:'+cols[i%cols.length]+'"></div></div><b class="num">'+fmt(w*100,1)+'%</b></div>';}
+  var notes=[];
+  if(top.w>0.4)notes.push("⚠️ 最大持倉 "+top.s.name+" 佔 "+fmt(top.w*100,0)+"%，集中度高，單一股票波動會好影響成個組合。");
+  if(sectorW[topSector]>0.6)notes.push("⚠️ 「"+topSector+"」板塊佔 "+fmt(sectorW[topSector]*100,0)+"%，板塊集中，行業逆風時成個組合一齊跌。");
+  if(items.length>=5&&top.w<=0.4)notes.push("✅ 持倉分散喺 "+items.length+" 隻股票，最大一隻佔 "+fmt(top.w*100,0)+"%，集中風險相對低。");
+  if(items.length<3)notes.push("💡 而家得 "+items.length+" 隻股票，分散程度低；加多幾隻唔同行業嘅股票通常會平穩啲。");
+  $("pfOut").innerHTML='<div class="statgrid">'
+    +stat("組合"+(pfSrc==="sim"?"市值":"（等權）"),pfSrc==="sim"?"$"+fmt(total,0):items.length+" 隻等權")
+    +stat("加權評分",fmt(wScore,0)+" 分")
+    +stat("加權 PE",wavg("pe")?fmt(wavg("pe"),1)+" 倍":"—")
+    +stat("加權股息率",wavg("div")?fmt(wavg("div"),2)+"%":"—")
+    +stat("加權 Beta",wavg("beta")!==null?fmt(wavg("beta"),2):"—")
+    +stat("有效持倉數",fmt(1/hhi,1)+" 隻")+'</div>'
+    +'<h3 style="margin:14px 0 6px">持倉比重</h3>'
+    +items.map(function(x,i){return bar(x.s.name,x.w,i);}).join("")
+    +'<h3 style="margin:14px 0 6px">行業分佈</h3>'
+    +Object.keys(sectorW).sort(function(a,b){return sectorW[b]-sectorW[a];})
+      .map(function(k,i){return bar(k,sectorW[k],i+2);}).join("")
+    +notes.map(function(n){return '<p style="margin:8px 0">'+n+'</p>';}).join("")
+    +'<small class="note">Beta 大過1代表波動大過大市；有效持倉數愈接近實際持倉數，分散得愈均勻。分析只用本頁數據，唔係投資建議。</small>';
+}
+function renderPro(){renderScreen();renderPortfolio();}
+
+/* 警報通知：跟住延遲股價更新自動檢查 */
+function checkAlerts(){
+  var changed=false;
+  store.alerts.forEach(function(a){
+    var s=byCode(a.code);if(!s)return;
+    var hit=a.dir==="above"?s.price>=a.price:s.price<=a.price;
+    if(hit&&!a.notified){
+      a.notified=true;a.hitAt=hkTime();changed=true;
+      var msg="🔔 警報觸發："+s.name+" 現價 $"+fmt(s.price,2)+"，已"+(a.dir==="above"?"升穿":"跌穿")+" $"+fmt(a.price,2)+"（約15分鐘延遲價）";
+      toast(msg);
+      try{if("Notification" in window&&Notification.permission==="granted")
+        new Notification("股票神器價格警報",{body:msg});}catch(e){}
+    }else if(!hit&&a.notified){a.notified=false;a.hitAt="";changed=true;}
+  });
+  if(changed){save();renderAlerts();}
+}
+$("notifBtn").onclick=function(){
+  if(!("Notification" in window))return toast("呢個瀏覽器唔支援通知");
+  if(Notification.permission==="granted")return toast("🔔 通知已經開咗");
+  Notification.requestPermission().then(function(p){
+    toast(p==="granted"?"🔔 通知已開啟，警報觸發會通知你":"未開通知，警報觸發時頁面內仍會彈提示");
+  });
+};
+renderScreen();renderPortfolio();
+
 /* ---- 15分鐘延遲股價自動更新（東方財富延遲行情，免費公開源） ---- */
 var USMKT={AAPL:105,MSFT:105,NVDA:105,GOOGL:105,AMZN:105,META:105,TSLA:105,ORCL:106,SPY:107,QQQ:105,DIA:107};
 var liveBusy=false;
@@ -653,7 +1096,7 @@ function refreshQuotes(manual){
       US.concat(ETF).forEach(function(x){if(x.code===d.f12){x.price=price;if(chg!==null)x.chg=chg;n++;}});
     });
     if(!n)throw new Error("no match");
-    renderList();renderHot();renderHeat();renderUS();renderFav();renderSim();renderAlerts();
+    renderList();renderHot();renderHeat();renderUS();renderFav();renderSim();renderAlerts();checkAlerts();
     var upN2=S.filter(function(s){return s.chg>0;}).length,dnN2=S.filter(function(s){return s.chg<0;}).length;
     $("breadth").innerHTML='20隻熱門股：<b style="color:#ff8a7a">'+upN2+' 升</b> · <b style="color:#2fce8b">'+dnN2+' 跌</b>';
     st.innerHTML="🟢 <b>延遲股價已更新</b>（約15分鐘延遲 · 東方財富延遲行情）· 最後成功更新：<b class='num'>"+hkTime()+"</b>（香港時間）· 每分鐘自動更新，唔好用嚟落盤";
